@@ -6,6 +6,7 @@ import {
   CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadFavorites, loadRecipes,
   loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, setFavorite, shrink, type Household,
 } from './store';
+import { isSpice } from './spices';
 import { applyFilter, minutes, parseTags, SUGGESTED_TAGS, usedTags, type Filter } from './tags';
 import { day, dinners, queue, swipe } from './today';
 import { applyTheme, currentChoice, initTheme, isDark, MODES, THEMES, type Mode, type ThemeChoice } from './theme';
@@ -334,6 +335,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') answer(false);
 });
 
+const LEAF = 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8';
 /** Rader som slutar med kolon visas som mellanrubriker, t.ex. "Till såsen:". */
 function sections(items: string[], tag: 'ul' | 'ol'): HTMLElement[] {
   const out: HTMLElement[] = [];
@@ -345,7 +347,9 @@ function sections(items: string[], tag: 'ul' | 'ol'): HTMLElement[] {
     } else {
       if (!cur) out.push(cur = h(tag, { role: 'list' }));
       const [amount, name] = tag === 'ul' ? splitAmount(item) : ['', item];
-      cur.append(tag === 'ul' ? h('li', {}, h('span', { class: 'amount' }, amount), ' ', h('span', {}, name)) : h('li', {}, h('span', {}, name)));
+      const spice = tag === 'ul' && isSpice(item);
+      const text = h('span', {}, name, spice && h('span', { class: 'leaf', title: 'Krydda' }, icon(LEAF)));
+      cur.append(tag === 'ul' ? h('li', { class: spice && 'spice' }, h('span', { class: 'amount' }, amount), ' ', text) : h('li', {}, text));
     }
   }
   return out;
