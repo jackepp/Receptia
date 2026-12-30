@@ -225,14 +225,9 @@ function todaysChoice(): Recipe | undefined {
     return undefined;
   }
 }
-const facts = (r: Recipe): string => [r.time, r.servings].filter(Boolean).join(' · ');
 
 function proposal(r: Recipe): HTMLElement {
-  const items = r.ingredients.filter((i) => !i.endsWith(':')).map((i) => (splitAmount(i)[1] || i).split(',')[0]);
-  return h('div', { class: 'proposal' }, r.image ? picture(r.image, 'thumb') : null,
-    h('h2', {}, r.title), facts(r) && h('p', { class: 'muted' }, facts(r)),
-    r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null,
-    items.length ? h('p', { class: 'contents' }, items.slice(0, 6).join(', ') + (items.length > 6 ? ` och ${items.length - 6} till` : '')) : null,
+  return h('div', { class: 'proposal' }, r.image ? picture(r.image, 'thumb') : null, h('h2', {}, r.title),
     h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Ja'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Nej'));
 }
 
@@ -269,8 +264,7 @@ function todayView(): void {
   if (chosen) {
     const title = h('h2', { tabindex: '-1' }, chosen.title);
     page(h('h1', {}, 'Idag blir det'), h('section', { class: 'today' },
-      h('div', { class: 'proposal' }, chosen.image ? picture(chosen.image, 'thumb') : null, title,
-        facts(chosen) && h('p', { class: 'muted' }, facts(chosen))),
+      h('div', { class: 'proposal' }, chosen.image ? picture(chosen.image, 'thumb') : null, title),
       h('div', { class: 'answers' },
         h('button', { class: 'btn', type: 'button', onclick: () => {
           localStorage.removeItem(CHOICE);
@@ -411,7 +405,7 @@ function recipeView(r: Recipe): void {
     } }, t))) : null,
     h('div', { class: 'facts' },
       r.time ? h('div', {}, h('span', { class: 'fact-label' }, 'Tid'), h('strong', {}, r.time)) : null,
-      r.servings ? h('div', {}, h('span', { class: 'fact-label' }, 'Originalet'), h('strong', {}, scaleServings(r.servings, 1))) : null,
+      r.servings ? h('strong', {}, scaleServings(r.servings, 1)) : null,
       favoriteButton(r, 'labelled')))),
     h('div', { class: 'cols' },
       h('section', { class: 'ingredients' }, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
