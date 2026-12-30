@@ -45,11 +45,15 @@ textarea { resize: vertical; }
 .inline { display: flex; gap: 8px; }
 .importer { margin: 16px 0 24px; padding: 16px; border-radius: 10px; background: var(--soft); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 28px 20px; margin-top: 24px; }
-.card { display: block; color: inherit; text-decoration: none; }
+.card { display: block; border-radius: 10px; color: inherit; text-decoration: none; }
+/* Utan bild blir hela kortet en färgad ruta med rättens namn stort */
+:root:not(.no-images) .card.plain { display: flex; align-items: flex-end; min-height: 170px; padding: 76px 20px 20px; background: var(--soft); }
+:root:not(.no-images) .card.plain .card-text { padding: 0; min-width: 0; }
+:root:not(.no-images) .card.plain h2 { font-size: 1.5rem; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
 .card .thumb { overflow: hidden; border-radius: 10px; }
 .card:hover h2 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .card-text { padding: 12px 2px 0; }
-.card h2 { font-size: 1.12rem; font-weight: 600; letter-spacing: -.005em; }
+.card h2 { overflow-wrap: anywhere; hyphens: auto; font-size: 1.12rem; font-weight: 600; letter-spacing: -.005em; }
 .thumb { aspect-ratio: 3 / 2; background: var(--soft); }
 .hero { aspect-ratio: 4 / 3; width: 100%; max-height: 440px; overflow: hidden; border-radius: 10px; background: var(--soft); }
 article h1 { font-size: 1.6rem; line-height: 1.2; }
@@ -122,7 +126,7 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
   .intro.with-image .intro-text { order: -1; }
   .intro.with-image .facts { margin-top: auto; }
 }
-@media (max-width: 759px) { .card .thumb.no-image { aspect-ratio: 4 / 1; } }
+@media (max-width: 759px) { :root:not(.no-images) .card.plain { min-height: 130px; } }
 @media (max-width: 1000px) { .btn.fav.labelled { width: 44px; padding: 0; font-size: 1.5rem; } .fav.labelled span { display: none; } }
 @media (max-width: 700px) {
   /* Mobil: menyn ligger längst ner, inom räckhåll för tummen */
@@ -160,8 +164,13 @@ main:has(.deck) { overflow-x: clip; }
 /* Läge utan bilder (väljs under Inställningar). Fotot syns ändå när man redigerar ett recept. */
 .no-images .card .thumb, .no-images .proposal .thumb, .no-images .hero { display: none; }
 .no-images .grid { gap: 12px; }
-.no-images .card { padding: 14px 60px 14px 16px; border-radius: 10px; background: var(--surface); }
+.no-images .card { display: grid; align-content: center; min-height: 64px; padding: 14px 60px 14px 16px; background: var(--surface); }
 .no-images .card-text { padding: 0; }
-.no-images .fav.on-card { border-color: transparent; }
+:root.no-images .fav.on-card { top: 0; bottom: 0; height: 44px; margin-block: auto; border-color: transparent; }
 .no-images .intro.with-image { grid-template-columns: 1fr; }
 .no-images .intro .fav.labelled { margin-left: 0; }
+/* Varken tid eller portioner: hjärtat bredvid namnet i stället för ensamt på en egen rad */
+.intro-text:has(.facts.bare) { position: relative; }
+.facts.bare { position: absolute; top: 0; right: 0; width: auto; }
+.intro-text:has(.facts.bare) h1 { padding-right: 130px; }
+@media (max-width: 1000px) { .intro-text:has(.facts.bare) h1 { padding-right: 60px; } }

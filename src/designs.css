@@ -47,6 +47,7 @@
 [data-theme=mynta] .welcome ~ .filters { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 [data-theme=mynta] .card { padding: 16px; border-radius: 12px; background: var(--surface); height: 100%; }
 [data-theme=mynta] .card:hover { background: var(--soft); }
+[data-theme=mynta].no-images .card { padding: 14px 60px 14px 16px; }
 [data-theme=mynta] .card:hover h2 { text-decoration: none; }
 [data-theme=mynta] .card h2 { font-size: 1.05rem; }
 [data-theme=mynta] .fav.on-card { top: 16px; right: 16px; border-radius: 8px; background: none; border-color: transparent; }
@@ -110,12 +111,10 @@
 [data-theme=tomat] .chip { background: none; }
 [data-theme=tomat] .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }
 [data-theme=tomat] .card-wrap { border-top: 1px solid var(--text); }
-[data-theme=tomat] .card { padding: 16px 0 28px; }
+[data-theme=tomat] .card { padding: 16px 0 28px; border-radius: 0; }
+[data-theme=tomat]:not(.no-images) .card.plain { margin: 16px 0 28px; }
 [data-theme=tomat] .card h2 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
-[data-theme=tomat] .card .thumb.no-image { display: none; }
-[data-theme=tomat] .card-wrap:has(.no-image) .card-text { padding: 0 52px 0 0; }
 [data-theme=tomat] .fav.on-card { top: 24px; }
-[data-theme=tomat] .card-wrap:has(.no-image) .fav.on-card { top: 8px; right: 0; border-color: transparent; background: none; }
 [data-theme=tomat] .cols > section > h2 { padding-top: 12px; border-top: 3px solid var(--text); }
 [data-theme=tomat] article ol li::before { color: var(--accent); font-size: 1.4rem; font-weight: 600; }
 [data-theme=tomat] article ol li { grid-template-columns: 1.4em 1fr; }
@@ -125,7 +124,7 @@
 [data-theme=tomat].no-images .grid { gap: 0 32px; }
 [data-theme=tomat].no-images .card { padding: 14px 52px 18px 0; background: none; }
 [data-theme=tomat].no-images .card-text { padding: 0; }
-[data-theme=tomat].no-images .fav.on-card { top: 8px; right: 0; background: none; }
+[data-theme=tomat].no-images .fav.on-card { right: 0; background: none; }
 
 /* ---------- Pasta: som en affisch, med tjocka kanter och hårda skuggor ---------- */
 [data-theme=pasta] { --edge: 2px solid var(--line); --drop: 4px 4px 0 var(--line); }

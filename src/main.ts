@@ -112,11 +112,19 @@ function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
 }
 function picture(image: string, cls: string): HTMLElement {
   const box = h('div', { class: cls });
+  /** Bilden går inte att hämta: visa receptet som om det saknade bild. */
+  const missing = (): void => {
+    const owner = box.closest('.card, .proposal, .intro');
+    if (!owner) return;
+    if (owner.matches('.card')) owner.classList.add('plain');
+    owner.classList.remove('with-image');
+    box.remove();
+  };
   if (image) {
     void imageUrl(image).then((src) => {
-      if (!src) return;
+      if (!src) return missing();
       const img = h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
-      img.addEventListener('error', () => img.remove());
+      img.addEventListener('error', () => { img.remove(); missing(); });
       img.src = src;
       box.append(img);
     });
@@ -197,10 +205,9 @@ function listView(): void {
   const grid = h('div', { class: 'grid' });
   const draw = (): void => {
     const hits = search(applyFilter(recipes, filter, favorites), query);
-    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
-      picture(r.image, r.image ? 'thumb' : 'thumb no-image'),
+    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: r.image ? 'card' : 'card plain', href: `#/recept/${r.id}` },
+      r.image ? picture(r.image, 'thumb') : null,
       h('div', { class: 'card-text' }, h('h2', {}, r.title),
-        h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
         r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null)),
       favoriteButton(r, 'on-card', () => { if (filter.favorites) draw(); }))));
     if (!hits.length) {
@@ -412,7 +419,7 @@ function recipeView(r: Recipe): void {
       query = '';
       filter = { favorites: false, quick: false, tags: usedTags(recipes).filter((u) => u.toLocaleLowerCase('sv') === t.toLocaleLowerCase('sv')) };
     } }, t))) : null,
-    h('div', { class: 'facts' },
+    h('div', { class: r.time || r.servings ? 'facts' : 'facts bare' },
       r.time ? h('div', {}, h('span', { class: 'fact-label' }, 'Tid'), h('strong', {}, r.time)) : null,
       r.servings ? h('strong', {}, scaleServings(r.servings, 1)) : null,
       favoriteButton(r, 'labelled')))),
