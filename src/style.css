@@ -53,6 +53,13 @@ article ul, article ol { padding-left: 1.4em; margin: 8px 0; }
 .pre { white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .code { font: 700 1.5rem ui-monospace, monospace; letter-spacing: .08em; user-select: all; }
+.portions { display: grid; gap: 10px; margin: 12px 0 16px; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper output { min-width: 7em; text-align: center; font-weight: 600; }
+.step { width: 44px; padding: 0; font-size: 1.3rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 8px 12px; font-size: .9rem; }
+.chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .setting { margin: 24px 0 32px; max-width: 720px; }
 fieldset { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; font-weight: 600; }

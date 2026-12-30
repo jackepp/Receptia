@@ -1,5 +1,6 @@
 import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
+import { baseServings, scaleIngredient, scaleServings } from './scale';
 import {
   CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadRecipes,
   loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, shrink, type Household,
@@ -129,7 +130,43 @@ function sections(items: string[], tag: 'ul' | 'ol'): HTMLElement[] {
   return out;
 }
 
+// Vald storlek per recept. Gäller tills appen stängs och ändrar aldrig det sparade receptet.
+const factors = new Map<string, number>();
+
+function portionPicker(r: Recipe, onchange: (factor: number) => void): HTMLElement {
+  const base = baseServings(r.servings);
+  const box = h('div', { class: 'portions', role: 'group', 'aria-label': 'Välj storlek' });
+  const label = h('output', { 'aria-live': 'polite' });
+  const step = (delta: number): void => {
+    if (!base) return;
+    const now = base * (factors.get(r.id) ?? 1);
+    // Från t.ex. 4,5 går man till närmaste heltal åt rätt håll
+    set(Math.max(1, delta > 0 ? Math.floor(now + 1e-6) + 1 : Math.ceil(now - 1e-6) - 1) / base);
+  };
+  const minus = h('button', { type: 'button', class: 'btn step', 'aria-label': 'Färre', onclick: () => step(-1) }, '−');
+  const plus = h('button', { type: 'button', class: 'btn step', 'aria-label': 'Fler', onclick: () => step(1) }, '+');
+  const sizes: [number, string][] = [[0.5, 'Halv'], [1, 'Original'], [2, 'Dubbel'], [3, 'Tredubbel']];
+  const chips = sizes.map(([f, text]) => h('button', { type: 'button', class: 'btn chip', onclick: () => set(f) }, text));
+  const set = (factor: number): void => {
+    factors.set(r.id, factor);
+    label.textContent = scaleServings(r.servings, factor);
+    minus.disabled = !!base && base * factor <= 1;
+    chips.forEach((c, i) => c.setAttribute('aria-pressed', String(Math.abs(sizes[i][0] - factor) < 1e-6)));
+    onchange(factor);
+  };
+  if (base) box.append(h('div', { class: 'stepper' }, minus, label, plus));
+  box.append(h('div', { class: 'chips' }, ...chips));
+  set(factors.get(r.id) ?? 1);
+  return box;
+}
+
 function recipeView(r: Recipe): void {
+  const ingredients = h('div');
+  const hint = h('p', { class: 'muted' }, 'Mängder som nämns i stegen gäller originalreceptet, och tiden kan behöva justeras.');
+  const picker = portionPicker(r, (factor) => {
+    ingredients.replaceChildren(...sections(r.ingredients.map((i) => scaleIngredient(i, factor)), 'ul'));
+    hint.hidden = factor === 1;
+  });
   const src = safeUrl(r.source_url);
   const del = h('button', { class: 'btn ghost danger', type: 'button', onclick: () => {
     if (!confirm(`Ta bort "${r.title}"? Det går inte att ångra.`)) return;
@@ -146,8 +183,8 @@ function recipeView(r: Recipe): void {
     h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
     r.description ? h('p', {}, r.description) : null,
     h('div', { class: 'cols' },
-      h('section', {}, h('h2', {}, 'Ingredienser'), ...sections(r.ingredients, 'ul')),
-      h('section', {}, h('h2', {}, 'Gör så här'), ...sections(r.steps, 'ol'))),
+      h('section', {}, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
+      h('section', {}, h('h2', {}, 'Gör så här'), hint, ...sections(r.steps, 'ol'))),
     r.notes ? h('section', {}, h('h2', {}, 'Anteckningar'), h('p', { class: 'pre' }, r.notes)) : null,
     src ? h('p', {}, h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, `Från ${new URL(src).hostname.replace(/^www\./, '')}`)) : null,
     h('div', { class: 'actions' }, h('a', { class: 'btn', href: `#/redigera/${r.id}` }, 'Redigera'), del)));
