@@ -247,3 +247,18 @@ main:has(.deck) { overflow-x: clip; }
 .timeline small { grid-column: -3 / -1; }
 .timeline details p { margin: 0 0 8px; }
 .timeline details > a { display: inline-block; padding-bottom: 14px; }
+
+/* Receptsidan: byt mellan kort och lista */
+.search-row { display: flex; gap: 8px; }
+.search-row .search { flex: 1; min-width: 0; }
+.layouts { display: flex; flex: none; padding: 2px; border-radius: 8px; background: var(--soft); }
+.layouts button { display: grid; place-items: center; width: 44px; min-height: 40px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.layouts button[aria-pressed=true] { background: var(--muted); color: var(--bg); }
+.layouts svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.recipe-list { margin-top: 16px; }
+.recipe-list ul { margin: 0; padding: 0; list-style: none; }
+.recipe-list li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.recipe-list li a { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: 64px; padding: 10px 0; text-decoration: none; }
+.recipe-list a:hover strong { text-decoration: underline; }
+.row-text { min-width: 0; }
+.row-text strong { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }

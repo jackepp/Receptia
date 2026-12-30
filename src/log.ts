@@ -23,6 +23,16 @@ export function dayLabel(d: string, today: string): string {
   const text = date(d).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   return text[0].toUpperCase() + text.slice(1);
 }
+/** Hur länge sedan en dag var, t.ex. "igår" eller "för 3 veckor sedan". */
+export function ago(d: string, today: string): string {
+  const days = Math.round((date(today).getTime() - date(d).getTime()) / 86_400_000);
+  if (days <= 0) return 'idag';
+  if (days === 1) return 'igår';
+  if (days < 14) return `för ${days} dagar sedan`;
+  if (days < 60) return `för ${Math.floor(days / 7)} veckor sedan`;
+  if (days < 365) return `för ${Math.floor(days / 30.4)} månader sedan`;
+  return days < 730 ? 'för över ett år sedan' : `för över ${Math.floor(days / 365)} år sedan`;
+}
 /** Dagboken: senaste måltiden först, uppdelad i månader. */
 export function byMonth(meals: Meal[]): { label: string; meals: Meal[] }[] {
   const months = new Map<string, Meal[]>();

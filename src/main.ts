@@ -1,7 +1,7 @@
 import '@fontsource-variable/inter';
 import './style.css';
 import './designs.css';
-import { addDays, byMonth, dayLabel, dishCounts, findRecipe, mealRecipe, picks, place, recent, tagCounts, weekday, type Count, type Meal } from './log';
+import { addDays, ago, byMonth, dayLabel, dishCounts, findRecipe, mealRecipe, picks, place, recent, tagCounts, weekday, type Count, type Meal } from './log';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
@@ -241,11 +241,37 @@ function filterBar(filter: Filter, draw: () => void): HTMLElement {
   return filters;
 }
 
+const LAYOUT = 'receptia-receptvy';
+/** Vald vy på receptsidan. Sparas på enheten, så att telefon och dator kan ha olika. */
+function savedLayout(): 'kort' | 'lista' {
+  try { return localStorage.getItem(LAYOUT) === 'lista' ? 'lista' : 'kort'; } catch { return 'kort'; }
+}
+
 function listView(): void {
+  let layout = savedLayout();
+  const eaten = new Map(dishCounts(meals ?? [], recipes).filter((c) => c.recipe).map((c) => [c.recipe!.id, c]));
+  const row = (r: Recipe): HTMLElement => {
+    const c = eaten.get(r.id);
+    return h('li', {}, h('a', { href: `#/recept/${r.id}` }, poster(r), h('span', { class: 'row-text' }, h('strong', {}, r.title),
+      meals && h('small', {}, c ? `Senast äten ${ago(c.days[0], day())} ·\u00a0${c.count}\u00a0${c.count === 1 ? 'gång' : 'gånger'}` : 'Inte loggad än'))),
+    favoriteButton(r, 'ghost', () => { if (filter.favorites) draw(); }));
+  };
+  const layouts = h('div', { class: 'layouts', role: 'group', 'aria-label': 'Visa recepten som' });
+  const drawLayouts = (): void => { for (const b of layouts.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.layout === layout)); };
+  layouts.append(...([['kort', 'Kort', 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z'], ['lista', 'Lista', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01']] as const).map(([id, label, path]) =>
+    h('button', { type: 'button', 'data-layout': id, 'aria-label': label, title: label, onclick: () => {
+      layout = id;
+      try { localStorage.setItem(LAYOUT, id); } catch { /* gäller ändå tills sidan stängs */ }
+      drawLayouts();
+      draw();
+    } }, icon(path))));
+  drawLayouts();
   const grid = h('div', { class: 'grid' });
   const draw = (): void => {
     const hits = search(applyFilter(recipes, filter, favorites), query);
-    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
+    grid.className = layout === 'lista' ? 'recipe-list' : 'grid';
+    if (layout === 'lista') grid.replaceChildren(...(hits.length ? [h('ul', { role: 'list' }, ...hits.map(row))] : []));
+    else grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
       r.image ? picture(r.image, 'thumb') : h('div', { class: 'thumb empty' }, icon(PLATE)),
       h('div', { class: 'card-text' }, h('h2', {}, r.title),
         r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null)),
@@ -259,8 +285,8 @@ function listView(): void {
   page(
     h('div', { class: 'welcome' }, h('h1', {}, 'Vad är du ', h('span', {}, 'sugen på?')),
       h('div', { class: 'welcome-links' }, h('a', { class: 'btn primary', href: '#/idag' }, 'Föreslå en rätt'), h('a', { class: 'btn', href: '#/nytt' }, 'Nytt recept'))),
-    h('input', { type: 'search', class: 'search', placeholder: 'Sök på namn eller ingrediens', 'aria-label': 'Sök recept', value: query,
-      oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; draw(); } }),
+    h('div', { class: 'search-row' }, h('input', { type: 'search', class: 'search', placeholder: 'Sök på namn eller ingrediens', 'aria-label': 'Sök recept', value: query,
+      oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; draw(); } }), layouts),
     filterBar(filter, draw), grid);
   draw();
 }

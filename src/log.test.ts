@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addDays, byMonth, dayLabel, dishCounts, picks, place, recent, tagCounts, type Meal } from './log';
+import { addDays, ago, byMonth, dayLabel, dishCounts, picks, place, recent, tagCounts, type Meal } from './log';
 import { emptyDraft, type Recipe } from './recipe';
 
 const r = (id: string, title: string, ...tags: string[]): Recipe => ({ ...emptyDraft(), id, title, tags, updated_at: '' });
@@ -10,6 +10,11 @@ test('dagar räknas rätt över sommartid och får läsbara namn', () => {
   expect(dayLabel('2026-12-30', '2026-12-30')).toBe('Idag');
   expect(dayLabel('2026-12-29', '2026-12-30')).toBe('Igår');
   expect(dayLabel('2026-12-28', '2026-12-30')).toBe('Måndag 28 december');
+});
+test('hur länge sedan något åts', () => {
+  const t = '2026-12-30';
+  expect(['2026-12-30', '2026-12-29', '2026-12-17', '2026-12-16', '2026-11-01', '2025-12-31', '2025-12-30', '2024-12-01'].map((d) => ago(d, t))).toEqual(
+    ['idag', 'igår', 'för 13 dagar sedan', 'för 2 veckor sedan', 'för 8 veckor sedan', 'för 11 månader sedan', 'för över ett år sedan', 'för över 2 år sedan']);
 });
 test('dagboken har senaste måltiden först, månad för månad', () => {
   const months = byMonth([m('2026-12-01', 'a'), m('2025-12-30', 'b'), m('2026-12-29', 'c'), m('2026-12-29', 'd')]);
