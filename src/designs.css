@@ -1,0 +1,165 @@
+/* Teman med egen stil: egen layout, utöver färgerna i theme.ts. */
+
+/* Startsidans rubrik syns bara i de här temana, men läses upp av skärmläsare i alla */
+:root:not(.designed) .welcome h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.welcome-links { display: none; }
+
+.designed body { font-size: 16px; }
+.designed .welcome { padding: 56px 0 48px; }
+.designed :is(.welcome h1, h1.big) { font-size: clamp(2.3rem, 7vw, 4.2rem); line-height: 1.12; text-wrap: balance; }
+.designed h1.big { margin-top: 24px; }
+.designed .welcome-links { display: flex; gap: 12px; margin-top: 28px; }
+@media (max-width: 700px) {
+  .designed .welcome { padding: 20px 0 24px; }
+  .designed .welcome-links { display: none; } /* finns redan i menyn */
+  .designed h1.big { margin-top: 0; }
+}
+
+/* Centrerad rubrik med toning (Mynta och Fikon) */
+:is([data-theme=mynta], [data-theme=fikon]) { --fade: linear-gradient(315deg, var(--to), var(--from) 75%); }
+:is([data-theme=mynta], [data-theme=fikon]) :is(.welcome, h1.big, h1.big + .muted) { text-align: center; }
+:is([data-theme=mynta], [data-theme=fikon]) :is(.welcome-links, h1.big ~ .filters) { justify-content: center; }
+@media not (forced-colors: active) {
+  :is([data-theme=mynta], [data-theme=fikon]) :is(.welcome h1, h1.big) span { background: var(--fade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :is([data-theme=mynta], [data-theme=fikon])[data-mode=dark] :is(.welcome h1, h1.big) { width: fit-content; margin-inline: auto; background: var(--fade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :is([data-theme=mynta], [data-theme=fikon])[data-mode=dark] :is(.welcome h1, h1.big) span { background: none; }
+}
+
+/* ---------- Mynta: rent och tekniskt, med Inter, tunna linjer och toning i rubrikerna ---------- */
+[data-theme=mynta] { --from: #1f9a66; --to: #4a5fe0; }
+[data-theme=mynta][data-mode=dark] { --from: #42d392; --to: #647eff; }
+[data-theme=mynta] :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; }
+[data-theme=mynta] h1 { font-weight: 700; }
+[data-theme=mynta] h2 { font-size: 1.35rem; }
+[data-theme=mynta] :is(.btn, input:not([type=radio]), textarea) { border-radius: 8px; }
+[data-theme=mynta] .btn { border-color: transparent; background: var(--soft); font-weight: 500; }
+[data-theme=mynta] .btn:hover { background: var(--line); }
+[data-theme=mynta] :is(.btn.ghost, .btn.step, .portions .chip) { background: none; }
+[data-theme=mynta] :is(.btn.primary, .chip[aria-pressed=true]) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+[data-theme=mynta] :is(.notice, .importer) { background: var(--surface); border-radius: 8px; }
+[data-theme=mynta] header { border-bottom: 1px solid var(--line); }
+[data-theme=mynta] .brand { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
+[data-theme=mynta] nav a { font-size: .875rem; font-weight: 500; }
+[data-theme=mynta] nav svg { width: 18px; height: 18px; }
+[data-theme=mynta] nav a:hover { background: none; color: var(--from); }
+[data-theme=mynta] nav a[aria-current] { background: none; color: var(--text); box-shadow: inset 0 -2px var(--accent); border-radius: 0; }
+[data-theme=mynta] nav a[aria-current] svg { color: var(--from); }
+[data-theme=mynta] .welcome ~ .filters { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+[data-theme=mynta] .card { padding: 16px; border-radius: 12px; background: var(--surface); height: 100%; }
+[data-theme=mynta] .card:hover { background: var(--soft); }
+[data-theme=mynta] .card:hover h2 { text-decoration: none; }
+[data-theme=mynta] .card h2 { font-size: 1.05rem; }
+[data-theme=mynta] .fav.on-card { top: 16px; right: 16px; border-radius: 8px; background: none; border-color: transparent; }
+[data-theme=mynta]:not(.no-images) .fav.on-card { top: 24px; right: 24px; background: var(--soft); }
+[data-theme=mynta] .proposal { border-color: transparent; border-radius: 12px;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(315deg, var(--to), var(--from) 75%) border-box; }
+[data-theme=mynta] .cols > section > h2 { padding-top: 24px; border-top: 1px solid var(--line); }
+[data-theme=mynta] article ol li::before { font-size: 1.1rem; font-weight: 600; color: var(--from); }
+[data-theme=mynta] .theme { border-width: 1px; border-radius: 8px; }
+[data-theme=mynta] .theme:has(:checked) { border-color: var(--accent); }
+@media (max-width: 700px) {
+  [data-theme=mynta] nav a[aria-current] { box-shadow: inset 0 2px var(--accent); }
+  [data-theme=mynta] nav a { font-size: .74rem; }
+  [data-theme=mynta] nav svg { width: 22px; height: 22px; }
+}
+[data-theme=mynta] :is(.welcome h1, h1.big) { font-weight: 900; letter-spacing: -.025em; }
+
+/* ---------- Fikon: mjukt och rundat, lila mot rosa ---------- */
+[data-theme=fikon] { --from: #c21d6e; --to: #6a35dc; }
+[data-theme=fikon][data-mode=dark] { --from: #ff7ab8; --to: #a98bff; }
+[data-theme=fikon] :is(h1, h2) { font-weight: 700; letter-spacing: -.025em; }
+[data-theme=fikon] h2 { font-size: 1.35rem; }
+[data-theme=fikon] :is(.welcome h1, h1.big) { font-weight: 800; letter-spacing: -.04em; }
+[data-theme=fikon] :is(.btn, nav a, input:not([type=radio])) { border-radius: 999px; }
+[data-theme=fikon] input:not([type=radio]) { padding-inline: 18px; }
+[data-theme=fikon] textarea { border-radius: 20px; }
+[data-theme=fikon] :is(.btn.primary, nav a[aria-current], .chip[aria-pressed=true]) { border-color: transparent; }
+[data-theme=fikon] .card { height: 100%; padding: 12px 12px 18px; border-radius: 28px; background: var(--surface); }
+[data-theme=fikon] .card .thumb { border-radius: 18px; }
+[data-theme=fikon] .card:hover { background: var(--soft); }
+[data-theme=fikon] .card:hover h2 { text-decoration: none; }
+[data-theme=fikon] .card-text { padding: 14px 8px 0; }
+[data-theme=fikon] .fav.on-card { top: 20px; right: 20px; }
+[data-theme=fikon] :is(.hero, .notes, .importer, .proposal, .theme) { border-radius: 28px; }
+[data-theme=fikon] .theme { border-radius: 20px; }
+[data-theme=fikon] .swatch { border-radius: 12px; }
+[data-theme=fikon] .stepper { border-radius: 999px; }
+[data-theme=fikon] .proposal { border: 0; background: var(--fade); color: #fff; }
+[data-theme=fikon][data-mode=dark] .proposal { color: #24092f; }
+[data-theme=fikon] .proposal h2 { font-weight: 800; }
+[data-theme=fikon] .proposal .thumb { border-radius: 18px; }
+[data-theme=fikon].no-images .card { padding: 18px 64px 18px 22px; }
+[data-theme=fikon].no-images .card-text { padding: 0; }
+
+/* ---------- Tomat: som en mattidning, med tunna linjer och en enda röd ---------- */
+[data-theme=tomat] :is(h1, h2) { font-weight: 600; letter-spacing: -.025em; }
+[data-theme=tomat] h2 { font-size: 1.35rem; }
+[data-theme=tomat] :is(.welcome h1, h1.big) { font-size: clamp(2.4rem, 8vw, 5rem); font-weight: 600; line-height: 1.04; letter-spacing: -.05em; }
+[data-theme=tomat] :is(.welcome h1, h1.big) span { color: var(--accent); }
+[data-theme=tomat] article h1 { font-size: clamp(1.8rem, 4.4vw, 2.7rem); line-height: 1.1; letter-spacing: -.035em; }
+[data-theme=tomat] .logo { border-radius: 0; }
+[data-theme=tomat] header { border-bottom: 1px solid var(--text); }
+[data-theme=tomat] .brand { font-size: 1.3rem; font-weight: 600; }
+[data-theme=tomat] :is(.btn, input:not([type=radio]), textarea, .thumb, .hero, .card .thumb, .proposal, .importer, .notes, .notice, .theme, .swatch, .stepper) { border-radius: 0; }
+[data-theme=tomat] .btn { font-size: .94rem; font-weight: 500; }
+[data-theme=tomat] nav a { font-size: .94rem; font-weight: 500; }
+[data-theme=tomat] nav a { border-radius: 0; }
+[data-theme=tomat] nav a:hover { background: none; text-decoration: underline; }
+[data-theme=tomat] nav a[aria-current] { background: none; color: var(--accent); }
+[data-theme=tomat] .search { border-width: 0 0 1px; border-color: var(--text); background: none; padding-inline: 0; font-size: 1.05rem; }
+[data-theme=tomat] .chip { background: none; }
+[data-theme=tomat] .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }
+[data-theme=tomat] .card-wrap { border-top: 1px solid var(--text); }
+[data-theme=tomat] .card { padding: 16px 0 28px; }
+[data-theme=tomat] .card h2 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
+[data-theme=tomat] .card .thumb.no-image { display: none; }
+[data-theme=tomat] .card-wrap:has(.no-image) .card-text { padding: 0 52px 0 0; }
+[data-theme=tomat] .fav.on-card { top: 24px; }
+[data-theme=tomat] .card-wrap:has(.no-image) .fav.on-card { top: 8px; right: 0; border-color: transparent; background: none; }
+[data-theme=tomat] .cols > section > h2 { padding-top: 12px; border-top: 3px solid var(--text); }
+[data-theme=tomat] article ol li::before { color: var(--accent); font-size: 1.4rem; font-weight: 600; }
+[data-theme=tomat] article ol li { grid-template-columns: 1.4em 1fr; }
+[data-theme=tomat] .proposal { border: 1px solid var(--text); }
+[data-theme=tomat] .proposal h2 { font-size: 1.8rem; line-height: 1.12; }
+[data-theme=tomat] :is(.fav.on-card, .btn.step) { font-size: 1.4rem; }
+[data-theme=tomat].no-images .grid { gap: 0 32px; }
+[data-theme=tomat].no-images .card { padding: 14px 52px 18px 0; background: none; }
+[data-theme=tomat].no-images .card-text { padding: 0; }
+[data-theme=tomat].no-images .fav.on-card { top: 8px; right: 0; background: none; }
+
+/* ---------- Pasta: som en affisch, med tjocka kanter och hårda skuggor ---------- */
+[data-theme=pasta] { --edge: 2px solid var(--line); --drop: 4px 4px 0 var(--line); }
+[data-theme=pasta] :is(h1, h2) { font-weight: 800; letter-spacing: -.03em; }
+[data-theme=pasta] :is(.welcome h1, h1.big) { font-size: clamp(2.8rem, 10vw, 6.4rem); line-height: .95; letter-spacing: -.055em; }
+[data-theme=pasta] :is(.welcome h1, h1.big) span { display: inline-block; padding: 0 .14em .08em; background: var(--accent); color: var(--on-accent); rotate: -2deg; }
+[data-theme=pasta] .brand { font-weight: 800; }
+[data-theme=pasta] .logo { border: var(--edge); }
+[data-theme=pasta] header { border-bottom: var(--edge); }
+[data-theme=pasta] :is(.btn, input:not([type=radio]), textarea) { border: var(--edge); border-radius: 8px; font-weight: 600; }
+[data-theme=pasta] :is(input, textarea) { font-weight: 500; }
+[data-theme=pasta] :is(.btn.ghost, .btn.step, .portions .chip) { border-color: transparent; }
+[data-theme=pasta] :is(.answers .btn, .welcome-links .btn, form .btn.primary) { box-shadow: var(--drop); }
+[data-theme=pasta] :is(.answers .btn, .welcome-links .btn, form .btn.primary):active { translate: 4px 4px; box-shadow: none; }
+[data-theme=pasta] nav a { border: 2px solid transparent; border-radius: 8px; font-weight: 700; }
+[data-theme=pasta] nav a[aria-current] { border-color: var(--line); }
+[data-theme=pasta] .card { height: 100%; padding: 0 0 16px; border: var(--edge); border-radius: 12px; background: var(--surface); box-shadow: var(--drop); overflow: hidden; }
+[data-theme=pasta] .card .thumb { border-radius: 0; border-bottom: var(--edge); }
+[data-theme=pasta] .card-text { padding: 14px 16px 0; }
+[data-theme=pasta] .card h2 { font-size: 1.25rem; font-weight: 700; }
+[data-theme=pasta] :is(.hero, .notes, .importer, .stepper, .theme) { border: var(--edge); border-radius: 12px; }
+[data-theme=pasta] .notes { box-shadow: var(--drop); }
+[data-theme=pasta] article ol li::before { display: grid; place-items: center; width: 1.7em; height: 1.7em; border: var(--edge); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 1rem; font-weight: 800; }
+[data-theme=pasta] article ol li { grid-template-columns: 2.2em 1fr; }
+[data-theme=pasta] .proposal { border: var(--edge); border-radius: 16px; }
+[data-theme=pasta] .proposal.top { box-shadow: var(--drop); }
+[data-theme=pasta] .proposal h2 { font-size: 2rem; line-height: 1.02; }
+[data-theme=pasta] .answers { margin-top: 6px; }
+[data-theme=pasta].no-images .grid { gap: 16px; }
+[data-theme=pasta].no-images .card { padding: 16px 60px 16px 16px; }
+[data-theme=pasta].no-images .card-text { padding: 0; }
+@media (max-width: 700px) { [data-theme=tomat] nav a { font-size: .74rem; } }
+@media (max-width: 700px) { [data-theme=pasta] header nav { border-top: var(--edge); } [data-theme=pasta] nav a { font-size: .74rem; } }
+@media (max-width: 700px) { /* så att Ja och Nej får plats ovanför menyn */
+  [data-theme=pasta] h1.big { font-size: 1.95rem; }
+  [data-theme=pasta] .proposal h2 { font-size: 1.5rem; line-height: 1.1; }
+}

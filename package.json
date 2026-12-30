@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.2",
-    "@fontsource-variable/schibsted-grotesk": "6.0.1",
     "@supabase/supabase-js": "2.49.4"
   },
   "devDependencies": {

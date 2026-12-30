@@ -6,7 +6,7 @@
   :root { --bg: #1d1b18; --surface: #282521; --text: #f1ebe3; --muted: #b0a598; --line: #433d36; --accent: #f0906b; --on-accent: #2a1209; --soft: #35302a; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.58 'Schibsted Grotesk Variable', system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.58 'Inter Variable', system-ui, sans-serif; }
 h1, h2, h3 { line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 h1 { font-size: 2rem; line-height: 1.12; } h2 { font-size: 1.5rem; }
 h1, h2 { font-weight: 500; letter-spacing: -.018em; } h3 { font-size: 1rem; margin-top: 1rem; }
@@ -19,7 +19,9 @@ nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; p
 nav a:hover { background: var(--soft); }
 nav a[aria-current] { background: var(--accent); color: var(--on-accent); }
 nav svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.brand { font-size: 1.5rem; font-weight: 500; letter-spacing: -.018em; color: var(--text); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 500; letter-spacing: -.018em; color: var(--text); text-decoration: none; }
+.logo { flex: none; width: 32px; height: 32px; border-radius: 23%; background: var(--accent); fill: none; stroke: var(--on-accent); stroke-width: 5.4; stroke-linecap: round; stroke-linejoin: round; }
+.center > .logo { width: 64px; height: 64px; }
 main { max-width: 1072px; margin: 0 auto; padding: 20px 16px calc(48px + env(safe-area-inset-bottom)); }
 main.center { max-width: 420px; display: grid; gap: 20px; padding-top: 12vh; }
 form { display: grid; gap: 16px; max-width: 720px; }
@@ -163,62 +165,3 @@ main:has(.deck) { overflow-x: clip; }
 .no-images .fav.on-card { border-color: transparent; }
 .no-images .intro.with-image { grid-template-columns: 1fr; }
 .no-images .intro .fav.labelled { margin-left: 0; }
-
-/* Rubriken på startsidan syns bara i Mynta, men läses upp av skärmläsare i alla teman */
-:root:not([data-theme=mynta]) .welcome h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.welcome-links { display: none; }
-
-/* ---------- Mynta: rent och tekniskt, med Inter, tunna linjer och toning i rubrikerna ---------- */
-[data-theme=mynta] { --from: #1f9a66; --to: #4a5fe0; }
-[data-theme=mynta][style*="color-scheme: dark"] { --from: #42d392; --to: #647eff; }
-[data-theme=mynta] body { font-family: 'Inter Variable', system-ui, sans-serif; font-size: 16px; }
-[data-theme=mynta] :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; }
-[data-theme=mynta] h1 { font-weight: 700; }
-[data-theme=mynta] h2 { font-size: 1.35rem; }
-[data-theme=mynta] :is(.btn, input:not([type=radio]), textarea) { border-radius: 8px; }
-[data-theme=mynta] .btn { border-color: transparent; background: var(--soft); font-weight: 500; }
-[data-theme=mynta] .btn:hover { background: var(--line); }
-[data-theme=mynta] :is(.btn.ghost, .btn.step, .portions .chip) { background: none; }
-[data-theme=mynta] :is(.btn.primary, .chip[aria-pressed=true]) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-[data-theme=mynta] :is(.notice, .importer) { background: var(--surface); border-radius: 8px; }
-[data-theme=mynta] header { border-bottom: 1px solid var(--line); }
-[data-theme=mynta] .brand { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
-[data-theme=mynta] nav a { font-size: .875rem; font-weight: 500; }
-[data-theme=mynta] nav svg { width: 18px; height: 18px; }
-[data-theme=mynta] nav a:hover { background: none; color: var(--from); }
-[data-theme=mynta] nav a[aria-current] { background: none; color: var(--text); box-shadow: inset 0 -2px var(--accent); border-radius: 0; }
-[data-theme=mynta] nav a[aria-current] svg { color: var(--from); }
-[data-theme=mynta] .welcome { padding: 56px 0 48px; text-align: center; }
-[data-theme=mynta] :is(.welcome h1, h1.big) { font-size: clamp(2.3rem, 7vw, 4.2rem); font-weight: 900; line-height: 1.15; letter-spacing: -.025em; text-align: center; }
-[data-theme=mynta] :is(.welcome h1, h1.big) span { background: linear-gradient(315deg, var(--to), var(--from) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-[data-theme=mynta] h1.big { margin-top: 24px; }
-[data-theme=mynta] h1.big + .muted { text-align: center; }
-[data-theme=mynta] h1.big ~ .filters { justify-content: center; }
-[data-theme=mynta] .welcome-links { display: flex; justify-content: center; gap: 12px; margin-top: 28px; }
-[data-theme=mynta] .welcome ~ .filters { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
-[data-theme=mynta] .card { padding: 16px; border-radius: 12px; background: var(--surface); height: 100%; }
-[data-theme=mynta] .card:hover { background: var(--soft); }
-[data-theme=mynta] .card:hover h2 { text-decoration: none; }
-[data-theme=mynta] .card h2 { font-size: 1.05rem; }
-[data-theme=mynta] .fav.on-card { top: 16px; right: 16px; border-radius: 8px; background: none; border-color: transparent; }
-[data-theme=mynta]:not(.no-images) .fav.on-card { top: 24px; right: 24px; background: var(--soft); }
-[data-theme=mynta] .proposal { border-color: transparent; border-radius: 12px;
-  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(315deg, var(--to), var(--from) 75%) border-box; }
-[data-theme=mynta] .cols > section > h2 { padding-top: 24px; border-top: 1px solid var(--line); }
-[data-theme=mynta] article ol li::before { font-size: 1.1rem; font-weight: 600; color: var(--from); }
-[data-theme=mynta] .theme { border-width: 1px; border-radius: 8px; }
-[data-theme=mynta] .theme:has(:checked) { border-color: var(--accent); }
-@media (max-width: 700px) {
-  [data-theme=mynta] nav a[aria-current] { box-shadow: inset 0 2px var(--accent); }
-  [data-theme=mynta] nav a { font-size: .74rem; }
-  [data-theme=mynta] nav svg { width: 22px; height: 22px; }
-  [data-theme=mynta] .welcome { padding: 20px 0 24px; }
-  [data-theme=mynta] .welcome-links { display: none; } /* finns redan i menyn */
-  [data-theme=mynta] h1.big { margin-top: 0; }
-}
-@media (forced-colors: active) { [data-theme=mynta] :is(.welcome h1, h1.big) span { color: CanvasText; } }
-[data-theme=mynta] :is(.welcome h1, h1.big) { text-wrap: balance; }
-@media not (forced-colors: active) {
-  [data-theme=mynta][style*="color-scheme: dark"] :is(.welcome h1, h1.big) { width: fit-content; margin-inline: auto; background: linear-gradient(315deg, var(--to), var(--from) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  [data-theme=mynta][style*="color-scheme: dark"] :is(.welcome h1, h1.big) span { background: none; }
-}

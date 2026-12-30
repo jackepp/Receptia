@@ -1,6 +1,6 @@
-import '@fontsource-variable/schibsted-grotesk';
 import '@fontsource-variable/inter';
 import './style.css';
+import './designs.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
@@ -76,13 +76,19 @@ const MENU: [hash: string, label: string, views: string[], path: string][] = [
   ['#/nytt', 'Nytt recept', ['nytt'], 'M12 5v14M5 12h14'],
   ['#/installningar', 'Inställningar', ['installningar'], 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
 ];
-function icon(path: string): SVGSVGElement {
+function icon(path: string, viewBox = '0 0 24 24'): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('viewBox', viewBox);
   svg.setAttribute('aria-hidden', 'true');
   const line = document.createElementNS(svg.namespaceURI!, 'path');
   line.setAttribute('d', path);
   svg.append(line);
+  return svg;
+}
+/** Logotypen: ett R med en gaffel som stapel. Samma form som public/icon.svg och icon.png. */
+function logo(): SVGSVGElement {
+  const svg = icon('M14 13v9a7 7 0 0 0 14 0v-9M21 13v38M36 14h2a10.5 10.5 0 0 1 0 21H22M35 35l12 16', '-1 0 64 64');
+  svg.classList.add('logo');
   return svg;
 }
 function menu(): HTMLElement {
@@ -94,12 +100,12 @@ function menu(): HTMLElement {
 function page(...children: Child[]): void {
   app.replaceChildren(
     h('header', {},
-      h('a', { class: 'brand', href: '#/' }, 'Receptia'),
+      h('a', { class: 'brand', href: '#/' }, logo(), 'Receptia'),
       menu()),
     h('main', {}, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
 }
 function center(...children: Child[]): void {
-  app.replaceChildren(h('main', { class: 'center' }, h('h1', {}, 'Receptia'), ...children));
+  app.replaceChildren(h('main', { class: 'center' }, logo(), h('h1', {}, 'Receptia'), ...children));
 }
 function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
   return h('label', { class: 'field' }, h('span', {}, label), hint ? h('small', {}, hint) : null, input);
@@ -546,10 +552,11 @@ function chooseTheme(next: ThemeChoice): void {
 }
 
 function themePicker(): HTMLElement {
-  const grid = h('div', { class: 'themes' });
+  const colors = h('div', { class: 'themes' });
+  const designs = h('div', { class: 'themes' });
   const draw = (): void => {
     const dark = isDark(currentChoice().mode);
-    grid.replaceChildren(...Object.entries(THEMES).map(([id, t]) => {
+    const options = (designed: boolean): HTMLElement[] => Object.entries(THEMES).filter(([, t]) => !!t.designed === designed).map(([id, t]) => {
       const c = t[dark ? 'dark' : 'light'];
       const input = h('input', { type: 'radio', name: 'theme', checked: id === currentChoice().theme,
         onchange: () => chooseTheme({ ...currentChoice(), theme: id }) });
@@ -557,7 +564,9 @@ function themePicker(): HTMLElement {
       swatch.style.background = c.bg;
       [c.accent, c.soft, c.text].forEach((color, i) => { (swatch.children[i] as HTMLElement).style.background = color; });
       return h('label', { class: 'theme' }, input, swatch, h('span', {}, t.name));
-    }));
+    });
+    colors.replaceChildren(...options(false));
+    designs.replaceChildren(...options(true));
   };
   draw();
   const modes = Object.entries(MODES).map(([id, label]) => h('label', { class: 'mode' },
@@ -568,7 +577,8 @@ function themePicker(): HTMLElement {
       onchange: () => chooseTheme({ ...currentChoice(), images: on }) }), label));
   return h('section', { class: 'setting' }, h('h2', {}, 'Utseende'),
     h('p', { class: 'muted' }, LOCAL_MODE ? 'Sparas i den här webbläsaren.' : 'Gäller bara dig och följer med ditt konto.'),
-    h('fieldset', {}, h('legend', {}, 'Färgtema'), grid),
+    h('fieldset', {}, h('legend', {}, 'Teman med egen stil'), designs),
+    h('fieldset', {}, h('legend', {}, 'Färgteman'), colors),
     h('fieldset', {}, h('legend', {}, 'Ljust eller mörkt'), h('div', { class: 'modes' }, ...modes)),
     h('fieldset', {}, h('legend', {}, 'Bilder på recepten'), h('div', { class: 'modes' }, ...images)));
 }

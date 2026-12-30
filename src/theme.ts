@@ -1,5 +1,6 @@
 export interface Palette { bg: string; surface: string; text: string; muted: string; line: string; accent: string; onAccent: string; soft: string }
-export interface Theme { name: string; light: Palette; dark: Palette }
+/** `designed`: temat har även egen layout i designs.css. */
+export interface Theme { name: string; designed?: true; light: Palette; dark: Palette }
 export type Mode = 'auto' | 'light' | 'dark';
 export interface ThemeChoice { theme: string; mode: Mode; images: boolean }
 
@@ -25,9 +26,18 @@ export const THEMES: Record<string, Theme> = {
   sallad: { name: 'Sallad',
     light: p('#f1ecde', '#faf7ee', '#1d433b', '#50645b', '#d3ccb8', '#d5ee9f', '#1d433b', '#e8e2d0'),
     dark: p('#12241f', '#1b322b', '#eef2e2', '#a9bbae', '#355148', '#d5ee9f', '#12302a', '#274239') },
-  mynta: { name: 'Mynta',
+  mynta: { name: 'Mynta', designed: true,
     light: p('#ffffff', '#f9f9f9', '#213547', '#5a6169', '#e4e4e4', '#42b883', '#1b2b3a', '#f1f1f1'),
     dark: p('#1a1a1a', '#242424', '#e3e3e3', '#a8a8a8', '#383838', '#42b883', '#1b2b3a', '#2f2f2f') },
+  fikon: { name: 'Fikon', designed: true,
+    light: p('#fbf6fc', '#ffffff', '#2a1533', '#6b5674', '#e8daec', '#8b2fc9', '#ffffff', '#f2e7f6'),
+    dark: p('#150d1b', '#21152a', '#f3eaf7', '#b7a3c1', '#3b2947', '#e58cf5', '#2b0a36', '#2d1d39') },
+  tomat: { name: 'Tomat', designed: true,
+    light: p('#ffffff', '#ffffff', '#161616', '#5c5c5c', '#d8d8d8', '#c8281e', '#ffffff', '#f4f4f2'),
+    dark: p('#131313', '#1c1c1c', '#f1f1ef', '#a9a9a6', '#3a3a3a', '#ff6b5c', '#2a0500', '#272727') },
+  pasta: { name: 'Pasta', designed: true,
+    light: p('#ffd84d', '#fffdf3', '#1a1a1a', '#5a4a12', '#1a1a1a', '#ff6a45', '#1a1a1a', '#ffe88f'),
+    dark: p('#17150f', '#23201a', '#fff6d8', '#c2b68e', '#8a7f5a', '#ffd84d', '#1a1a1a', '#332e22') },
   lakrits: { name: 'Lakrits',
     light: p('#f5f5f5', '#ffffff', '#1b1b1b', '#5f5f5f', '#d9d9d9', '#222222', '#ffffff', '#e8e8e8'),
     dark: p('#0e0e0e', '#1b1b1b', '#f2f2f2', '#a6a6a6', '#363636', '#f2f2f2', '#111111', '#292929') },
@@ -58,7 +68,9 @@ export function applyTheme(next: ThemeChoice): void {
   const dark = isDark(next.mode);
   const c = THEMES[next.theme][dark ? 'dark' : 'light'];
   document.documentElement.classList.toggle('no-images', !next.images);
-  document.documentElement.dataset.theme = next.theme; // Mynta har även egen layout i style.css
+  document.documentElement.dataset.theme = next.theme;
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  document.documentElement.classList.toggle('designed', !!THEMES[next.theme].designed);
   const root = document.documentElement.style;
   root.colorScheme = dark ? 'dark' : 'light';
   for (const [k, v] of Object.entries(c)) root.setProperty(k === 'onAccent' ? '--on-accent' : `--${k}`, v);
