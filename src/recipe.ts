@@ -1,3 +1,5 @@
+import { markHeadings } from './headings';
+
 export interface Recipe {
   id: string;
   title: string;
@@ -121,7 +123,7 @@ export function parseBlocks(blocks: string[], url: string): Draft | null {
     const r = findRecipe(data);
     if (!r) continue;
     const yields = list(r.recipeYield).map(oneLine).filter(Boolean);
-    return {
+    return markHeadings({
       title: oneLine(r.name).slice(0, 200),
       description: oneLine(r.description),
       servings: yields.find((y) => /\D/.test(y)) ?? (yields[0] ? `${yields[0]} portioner` : ''),
@@ -132,7 +134,7 @@ export function parseBlocks(blocks: string[], url: string): Draft | null {
       source_url: safeUrl(url),
       image: image(r.image),
       tags: [],
-    };
+    });
   }
   return null;
 }

@@ -69,3 +69,13 @@ export function scaleServings(servings: string, factor: number): string {
     return f(a) + (b ? dash + decimal(parseNumber(b) * factor, 0) : '');
   }).replace(/^(\D*1 )portioner/i, '$1portion');
 }
+
+const AMOUNT = new RegExp(`${LEADING.source}(?:\\s*${UNIT})?(?=\\s)`, 'i');
+
+/** Delar "500 g nötfärs" i mängd och namn, så att de kan stå i var sin kolumn. */
+export function splitAmount(line: string): [amount: string, name: string] {
+  const amount = AMOUNT.exec(line)?.[0] ?? '';
+  const name = line.slice(amount.length).trim();
+  // "4 x 150 g lax" och "1 dl + 1 msk socker" läses bäst i ett stycke
+  return /^(?:[x×+à]\s|[-–])/i.test(name) ? ['', line] : [amount, name];
+}

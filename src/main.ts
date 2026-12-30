@@ -1,6 +1,6 @@
 import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
-import { baseServings, scaleIngredient, scaleServings } from './scale';
+import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
   CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadFavorites, loadRecipes,
   loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, setFavorite, shrink, type Household,
@@ -189,8 +189,9 @@ function sections(items: string[], tag: 'ul' | 'ol'): HTMLElement[] {
       out.push(h('h3', {}, item.slice(0, -1)));
       cur = null;
     } else {
-      if (!cur) out.push(cur = h(tag));
-      cur.append(h('li', {}, item));
+      if (!cur) out.push(cur = h(tag, { role: 'list' }));
+      const [amount, name] = tag === 'ul' ? splitAmount(item) : ['', item];
+      cur.append(tag === 'ul' ? h('li', {}, h('span', { class: 'amount' }, amount), ' ', h('span', {}, name)) : h('li', {}, h('span', {}, name)));
     }
   }
   return out;
@@ -253,7 +254,7 @@ function recipeView(r: Recipe): void {
     } }, t))) : null,
     r.description ? h('p', {}, r.description) : null,
     h('div', { class: 'cols' },
-      h('section', {}, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
+      h('section', { class: 'ingredients' }, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
       h('section', {}, h('h2', {}, 'Gör så här'), hint, ...sections(r.steps, 'ol'))),
     r.notes ? h('section', {}, h('h2', {}, 'Anteckningar'), h('p', { class: 'pre' }, r.notes)) : null,
     src ? h('p', {}, h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, `Från ${new URL(src).hostname.replace(/^www\./, '')}`)) : null,

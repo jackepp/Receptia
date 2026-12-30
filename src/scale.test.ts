@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { baseServings, scaleIngredient, scaleServings } from './scale';
+import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 
 const cases: [string, number, string][] = [
   ['2 dl mjölk', 2, '4 dl mjölk'],
@@ -40,4 +40,11 @@ it('portioner', () => {
   expect(scaleServings('4 portioner', 0.25)).toBe('1 portion');
   expect(scaleServings('4 portioner', 2.75)).toBe('11 portioner');
   expect(scaleServings('ca 24 bullar', 0.5)).toBe('ca 12 bullar');
+});
+
+it('splitAmount', () => {
+  const cases: [string, string, string][] = [['500 g nötfärs', '500 g', 'nötfärs'], ['1 gul lök (stor)', '1', 'gul lök (stor)'],
+    ['ca 2-3 msk olja', 'ca 2-3 msk', 'olja'], ['3¾ dl mjöl', '3¾ dl', 'mjöl'], ['salt', '', 'salt'], ['4 x 150 g lax', '', '4 x 150 g lax'],
+    ['1 dl + 1 msk socker', '', '1 dl + 1 msk socker'], ['3-kornsmjöl', '', '3-kornsmjöl'], ['2 stora ägg', '2', 'stora ägg'], ['500g färs', '500g', 'färs']];
+  for (const [line, a, b] of cases) expect(splitAmount(line), line).toEqual([a, b]);
 });

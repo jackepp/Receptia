@@ -48,8 +48,15 @@ textarea { resize: vertical; }
 .preview .thumb { width: 180px; overflow: hidden; border-radius: 10px; }
 .empty { grid-column: 1 / -1; color: var(--muted); }
 .cols { display: grid; gap: 28px; margin: 24px 0; }
-article li { margin: 8px 0; overflow-wrap: anywhere; }
-article ul, article ol { padding-left: 1.4em; margin: 8px 0; }
+article h3 { margin: 24px 0 4px; font-size: 1.08rem; }
+article ul, article ol { list-style: none; margin: 0; padding: 0; }
+article li { display: grid; align-items: baseline; column-gap: 12px; overflow-wrap: anywhere; }
+article ul li { grid-template-columns: 5.2em 1fr; padding: 7px 0; border-bottom: 1px solid var(--line); }
+article ul li:last-child { border-bottom: 0; }
+.amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+article ol { counter-reset: step; }
+article ol li { grid-template-columns: 28px 1fr; padding: 8px 0; counter-increment: step; }
+article ol li::before { content: counter(step); display: grid; place-items: center; height: 28px; border-radius: 50%; background: var(--soft); font-size: .9rem; font-weight: 700; }
 .pre { white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .code { font: 700 1.5rem ui-monospace, monospace; letter-spacing: .08em; user-select: all; }
