@@ -112,7 +112,6 @@
 [data-theme=tomat] .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }
 [data-theme=tomat] .card-wrap { border-top: 1px solid var(--text); }
 [data-theme=tomat] .card { padding: 16px 0 28px; border-radius: 0; }
-[data-theme=tomat]:not(.no-images) .card.plain { margin: 16px 0 28px; }
 [data-theme=tomat] .card h2 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
 [data-theme=tomat] .fav.on-card { top: 24px; }
 [data-theme=tomat] .cols > section > h2 { padding-top: 12px; border-top: 3px solid var(--text); }

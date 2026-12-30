@@ -110,13 +110,19 @@ function center(...children: Child[]): void {
 function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
   return h('label', { class: 'field' }, h('span', {}, label), hint ? h('small', {}, hint) : null, input);
 }
+/** Tallrik med bestick: visas där ett recept saknar bild. */
+const PLATE = 'M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10M12 9.700a2.300 2.300 0 1 0 0 4.600a2.300 2.300 0 0 0 0-4.600M2.500 5v3.500a1.500 1.500 0 0 0 3 0V5M4 5v14M20 19V5c-1.300 1-2 3-2 5.500V13h2';
 function picture(image: string, cls: string): HTMLElement {
   const box = h('div', { class: cls });
   /** Bilden går inte att hämta: visa receptet som om det saknade bild. */
   const missing = (): void => {
     const owner = box.closest('.card, .proposal, .intro');
     if (!owner) return;
-    if (owner.matches('.card')) owner.classList.add('plain');
+    if (owner.matches('.card')) {
+      box.classList.add('empty');
+      box.replaceChildren(icon(PLATE));
+      return;
+    }
     owner.classList.remove('with-image');
     box.remove();
   };
@@ -205,8 +211,8 @@ function listView(): void {
   const grid = h('div', { class: 'grid' });
   const draw = (): void => {
     const hits = search(applyFilter(recipes, filter, favorites), query);
-    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: r.image ? 'card' : 'card plain', href: `#/recept/${r.id}` },
-      r.image ? picture(r.image, 'thumb') : null,
+    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
+      r.image ? picture(r.image, 'thumb') : h('div', { class: 'thumb empty' }, icon(PLATE)),
       h('div', { class: 'card-text' }, h('h2', {}, r.title),
         r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null)),
       favoriteButton(r, 'on-card', () => { if (filter.favorites) draw(); }))));
