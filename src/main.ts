@@ -249,7 +249,6 @@ function recipeView(r: Recipe): void {
   page(h('article', {},
     h('div', { class: r.image ? 'intro with-image' : 'intro' }, r.image ? picture(r.image, 'hero') : null, h('div', { class: 'intro-text' },
     h('h1', {}, r.title),
-    r.description ? h('p', { class: 'lead' }, r.description) : null,
     r.tags.length ? h('div', { class: 'chips' }, ...r.tags.map((t) => h('a', { class: 'btn chip', href: '#/', onclick: () => {
       query = '';
       filter = { favorites: false, quick: false, tags: usedTags(recipes).filter((u) => u.toLocaleLowerCase('sv') === t.toLocaleLowerCase('sv')) };

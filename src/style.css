@@ -46,10 +46,10 @@ textarea { resize: vertical; }
 .card h2 { font-size: 1.12rem; font-weight: 600; letter-spacing: -.005em; }
 .thumb { aspect-ratio: 3 / 2; background: var(--soft); }
 .hero { aspect-ratio: 4 / 3; width: 100%; max-height: 440px; overflow: hidden; border-radius: 10px; background: var(--soft); }
+article h1 { font-size: 1.6rem; line-height: 1.2; }
 .intro { display: grid; gap: 24px; }
 .intro-text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 0; }
-.lead { margin: 0; max-width: 34em; color: var(--muted); }
-.facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 32px; width: 100%; }
+.facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; width: 100%; }
 .facts strong { display: block; font-size: 1.06rem; font-weight: 600; }
 .fact-label { display: block; color: var(--muted); font-size: .88rem; }
 .fav.labelled { width: auto; margin-left: auto; padding: 8px 16px; gap: 8px; font-size: 1.2rem; border-color: transparent; }
@@ -107,10 +107,11 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
 #toast.show { opacity: 1; }
 @media (min-width: 760px) {
   .cols { grid-template-columns: minmax(280px, 380px) 1fr; column-gap: 64px; }
-  article h1 { font-size: clamp(2.2rem, 4.4vw, 3.1rem); line-height: 1.07; letter-spacing: -.025em; }
+  article h1 { font-size: 2rem; }
   .intro.with-image { grid-template-columns: 1fr 1.35fr; gap: 48px; }
   .intro.with-image .intro-text { order: -1; }
   .intro.with-image .facts { margin-top: auto; }
 }
 @media (max-width: 759px) { .card .thumb.no-image { aspect-ratio: 4 / 1; } }
+@media (max-width: 1000px) { .btn.fav.labelled { width: 44px; padding: 0; font-size: 1.5rem; } .fav.labelled span { display: none; } }
 @media (max-width: 420px) { header .btn { padding-inline: 10px; } }
