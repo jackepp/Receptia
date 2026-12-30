@@ -1,3 +1,4 @@
+import '@fontsource-variable/schibsted-grotesk';
 import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
@@ -120,6 +121,7 @@ function favoriteButton(r: Recipe, cls: string, onchange?: () => void): HTMLElem
   const draw = (): void => {
     const on = favorites.has(r.id);
     btn.textContent = on ? '♥\uFE0E' : '♡\uFE0E';
+    if (cls === 'labelled') btn.append(h('span', {}, 'Favorit'));
     btn.setAttribute('aria-pressed', String(on));
     btn.setAttribute('aria-label', `Favorit: ${r.title}`);
   };
@@ -161,7 +163,7 @@ function listView(): void {
   const draw = (): void => {
     const hits = search(applyFilter(recipes, filter, favorites), query);
     grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
-      picture(r.image, 'thumb'),
+      picture(r.image, r.image ? 'thumb' : 'thumb no-image'),
       h('div', { class: 'card-text' }, h('h2', {}, r.title),
         h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
         r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null)),
@@ -245,18 +247,21 @@ function recipeView(r: Recipe): void {
     });
   } }, 'Ta bort');
   page(h('article', {},
-    r.image ? picture(r.image, 'hero') : null,
-    h('div', { class: 'title-row' }, h('h1', {}, r.title), favoriteButton(r, '')),
-    h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
+    h('div', { class: r.image ? 'intro with-image' : 'intro' }, r.image ? picture(r.image, 'hero') : null, h('div', { class: 'intro-text' },
+    h('h1', {}, r.title),
+    r.description ? h('p', { class: 'lead' }, r.description) : null,
     r.tags.length ? h('div', { class: 'chips' }, ...r.tags.map((t) => h('a', { class: 'btn chip', href: '#/', onclick: () => {
       query = '';
       filter = { favorites: false, quick: false, tags: usedTags(recipes).filter((u) => u.toLocaleLowerCase('sv') === t.toLocaleLowerCase('sv')) };
     } }, t))) : null,
-    r.description ? h('p', {}, r.description) : null,
+    h('div', { class: 'facts' },
+      r.time ? h('div', {}, h('span', { class: 'fact-label' }, 'Tid'), h('strong', {}, r.time)) : null,
+      r.servings ? h('div', {}, h('span', { class: 'fact-label' }, 'Originalet'), h('strong', {}, scaleServings(r.servings, 1))) : null,
+      favoriteButton(r, 'labelled')))),
     h('div', { class: 'cols' },
       h('section', { class: 'ingredients' }, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
-      h('section', {}, h('h2', {}, 'Gör så här'), hint, ...sections(r.steps, 'ol'))),
-    r.notes ? h('section', {}, h('h2', {}, 'Anteckningar'), h('p', { class: 'pre' }, r.notes)) : null,
+      h('section', { class: 'method' }, h('h2', {}, 'Gör så här'), hint, ...sections(r.steps, 'ol'))),
+    r.notes ? h('section', { class: 'notes' }, h('h2', {}, 'Anteckningar'), h('p', { class: 'pre' }, r.notes)) : null,
     src ? h('p', {}, h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, `Från ${new URL(src).hostname.replace(/^www\./, '')}`)) : null,
     h('div', { class: 'actions' }, h('a', { class: 'btn', href: `#/redigera/${r.id}` }, 'Redigera'), del)));
 }
