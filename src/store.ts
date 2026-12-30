@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { parseChoice, type ThemeChoice } from './theme';
 import { parseBlocks, safeUrl, type Draft, type Recipe } from './recipe';
 
 /** `npm run dev`: ingen inloggning, allt sparas bara i den här webbläsaren. */
@@ -23,6 +24,18 @@ export async function createHousehold(name: string): Promise<void> {
 }
 export async function joinHousehold(code: string): Promise<void> {
   const { error } = await sb.rpc('join_household', { code });
+  if (error) throw error;
+}
+
+// Temat är personligt och sparas därför på kontot, inte i hushållet
+export async function loadThemeChoice(): Promise<ThemeChoice> {
+  const { data, error } = await sb.auth.getUser();
+  if (error) throw error;
+  return parseChoice(data.user.user_metadata.appearance);
+}
+export async function saveThemeChoice(appearance: ThemeChoice): Promise<void> {
+  if (LOCAL_MODE) return;
+  const { error } = await sb.auth.updateUser({ data: { appearance } });
   if (error) throw error;
 }
 

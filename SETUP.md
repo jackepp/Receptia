@@ -27,7 +27,7 @@ Testa mot databasen med `npm run dev:db`.
 
 ## 2. Dela recepten
 
-Första personen loggar in och skapar ett hushåll. Koden finns under **Hushåll**. Nästa person loggar in med sitt eget konto
+Första personen loggar in och skapar ett hushåll. Koden finns under **Inställningar**. Nästa person loggar in med sitt eget konto
 och skriver in koden.
 
 ## 3. Publicera med GitHub Pages
@@ -42,6 +42,7 @@ Slå på kontrollen före varje commit en gång per klon: `git config core.hooks
 
 ## Bra att veta
 
+- Färgteman ligger i [`src/theme.ts`](src/theme.ts). Var och ens val sparas på det egna kontot.
 - Länkimporten läser receptdata som sajten själv publicerar (schema.org/Recipe). Sajter utan sådan data, eller som
   blockerar automatisk hämtning, går inte att importera.
 - Importerade bilder länkas från originalsajten. Ladda upp en egen bild om den ska finnas kvar säkert.

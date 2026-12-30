@@ -2,8 +2,9 @@ import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import {
   CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadRecipes,
-  LOCAL_MODE, saveRecipe, sb, shrink, type Household,
+  loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, shrink, type Household,
 } from './store';
+import { applyTheme, currentChoice, initTheme, isDark, MODES, THEMES, type Mode, type ThemeChoice } from './theme';
 
 type Child = Node | string | null | false;
 type Props = Record<string, unknown>;
@@ -65,7 +66,7 @@ function page(...children: Child[]): void {
     h('header', {},
       h('a', { class: 'brand', href: '#/' }, 'Receptia'),
       h('nav', {},
-        !LOCAL_MODE && h('a', { class: 'btn ghost', href: '#/hushall' }, 'Hushåll'),
+        h('a', { class: 'btn ghost', href: '#/installningar' }, 'Inställningar'),
         h('a', { class: 'btn primary', href: '#/nytt' }, 'Nytt recept'))),
     h('main', {}, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
 }
@@ -250,13 +251,50 @@ function joinForm(): HTMLElement {
 const logoutButton = (): HTMLElement =>
   h('button', { class: 'btn ghost', type: 'button', onclick: () => void sb.auth.signOut({ scope: 'local' }) }, 'Logga ut');
 
-function householdView(): void {
-  if (LOCAL_MODE || !household) { go('#/'); return; }
-  page(h('h1', {}, household.name),
+let themeChanges = 0;
+let themeSaves: Promise<void> = Promise.resolve();
+function chooseTheme(next: ThemeChoice): void {
+  applyTheme(next);
+  const change = ++themeChanges;
+  // Spara i tur och ordning, och hoppa över val som redan har ersatts av ett nyare
+  themeSaves = themeSaves.then(() => (change === themeChanges ? saveThemeChoice(next) : undefined)).catch((e) => {
+    console.error(e);
+    toast('Temat kunde inte sparas på ditt konto. Försök igen.');
+  });
+}
+
+function themePicker(): HTMLElement {
+  const grid = h('div', { class: 'themes' });
+  const draw = (): void => {
+    const dark = isDark(currentChoice().mode);
+    grid.replaceChildren(...Object.entries(THEMES).map(([id, t]) => {
+      const c = t[dark ? 'dark' : 'light'];
+      const input = h('input', { type: 'radio', name: 'theme', checked: id === currentChoice().theme,
+        onchange: () => chooseTheme({ ...currentChoice(), theme: id }) });
+      const swatch = h('span', { class: 'swatch', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+      swatch.style.background = c.bg;
+      [c.accent, c.soft, c.text].forEach((color, i) => { (swatch.children[i] as HTMLElement).style.background = color; });
+      return h('label', { class: 'theme' }, input, swatch, h('span', {}, t.name));
+    }));
+  };
+  draw();
+  const modes = Object.entries(MODES).map(([id, label]) => h('label', { class: 'mode' },
+    h('input', { type: 'radio', name: 'mode', checked: id === currentChoice().mode,
+      onchange: () => { chooseTheme({ ...currentChoice(), mode: id as Mode }); draw(); } }), label));
+  return h('section', { class: 'setting' }, h('h2', {}, 'Utseende'),
+    h('p', { class: 'muted' }, LOCAL_MODE ? 'Sparas i den här webbläsaren.' : 'Gäller bara dig och följer med ditt konto.'),
+    h('fieldset', {}, h('legend', {}, 'Färgtema'), grid),
+    h('fieldset', {}, h('legend', {}, 'Ljust eller mörkt'), h('div', { class: 'modes' }, ...modes)));
+}
+
+function settingsView(): void {
+  page(h('h1', {}, 'Inställningar'), themePicker(), household && householdSection(household), !LOCAL_MODE && logoutButton());
+}
+function householdSection(household: Household): HTMLElement {
+  return h('section', { class: 'setting' }, h('h2', {}, `Hushåll: ${household.name}`),
     h('p', {}, 'Den som ska dela era recept loggar in med sitt eget konto och skriver in koden:'),
     h('p', { class: 'code' }, household.invite_code),
-    recipes.length ? null : h('section', {}, h('h2', {}, 'Byt till ett annat hushåll'), joinForm()),
-    logoutButton());
+    recipes.length ? null : h('div', {}, h('h3', {}, 'Byt till ett annat hushåll'), joinForm()));
 }
 
 function onboardingView(): void {
@@ -292,7 +330,7 @@ function render(): void {
   if (view !== 'nytt') imported = null;
   dirty = false;
   if (view === 'nytt') editView(null);
-  else if (view === 'hushall') householdView();
+  else if (view === 'installningar') settingsView();
   else if (view === 'recept' && recipe) recipeView(recipe);
   else if (view === 'redigera' && recipe) editView(recipe);
   else if (view) location.replace('#/');
@@ -331,16 +369,17 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
 
 // Hämta den andres ändringar när appen öppnas igen, men stör aldrig någon som skriver
 document.addEventListener('visibilitychange', () => {
-  const editing = /^#\/(nytt|redigera|hushall)/.test(location.hash);
+  const editing = /^#\/(nytt|redigera|installningar)/.test(location.hash);
   if (document.hidden || LOCAL_MODE || !household || editing) return;
   void loadRecipes().then((all) => {
-    if (!household || /^#\/(nytt|redigera|hushall)/.test(location.hash)) return;
+    if (!household || /^#\/(nytt|redigera|installningar)/.test(location.hash)) return;
     if (JSON.stringify(all) === JSON.stringify(recipes)) return;
     recipes = all;
     render();
   }).catch((e) => console.warn('Kunde inte uppdatera', e));
 });
 
+initTheme();
 if (!CONFIGURED) {
   center(h('p', {}, 'Appen är inte kopplad till Supabase än. Följ stegen i SETUP.md.'));
 } else if (LOCAL_MODE) {
@@ -355,7 +394,17 @@ if (!CONFIGURED) {
     household = null;
     dirty = false;
     // setTimeout: Supabase-anrop direkt i den här callbacken kan låsa sig
-    if (next) setTimeout(() => void refresh(), 0);
+    if (next) {
+      setTimeout(() => {
+        void refresh();
+        const before = themeChanges;
+        loadThemeChoice().then((c) => {
+          if (userId !== next || before !== themeChanges) return;
+          applyTheme(c);
+          if (location.hash === '#/installningar' && household) render();
+        }).catch((e) => console.warn('Temat kunde inte hämtas', e));
+      }, 0);
+    }
     else loginView();
   });
 }
