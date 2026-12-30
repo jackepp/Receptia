@@ -187,7 +187,7 @@ main:has(.deck) { overflow-x: clip; }
 .poster.empty svg { width: 60%; max-width: 48px; fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .no-images .poster { display: none; }
 .diary ul, .latest { margin: 0; padding: 0; list-style: none; }
-.month { padding: 8px 12px; background: var(--soft); color: var(--muted); font-size: .84rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+.diary .month { padding: 8px 12px; background: var(--soft); color: var(--muted); font-size: .84rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
 .diary li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding-left: 12px; }
 .no-images .diary li { grid-template-columns: auto minmax(0, 1fr) auto; }
 .date { display: grid; place-items: center; width: 52px; height: 72px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 1.4rem; font-weight: 300; font-variant-numeric: tabular-nums; }
@@ -222,7 +222,7 @@ main:has(.deck) { overflow-x: clip; }
   .log-body[data-tab=dagbok] .stats, .log-body[data-tab=statistik] .log-main { display: none; }
   .diary { margin-inline: -16px; }
   .diary > .btn, .diary > .muted { width: auto; margin-inline: 16px; }
-  .month, .diary li { padding-left: 16px; }
+  .diary .month, .diary li { padding-left: 16px; }
   /* Förslagen på två rader som går att dra i sidled, så att dagboken syns direkt under */
   .chips.quick { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
   .chips.quick .btn { display: block; max-width: 210px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
