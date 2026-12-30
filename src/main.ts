@@ -10,6 +10,7 @@ import {
 import { isSpice } from './spices';
 import { applyFilter, minutes, parseTags, SUGGESTED_TAGS, usedTags, type Filter } from './tags';
 import { day, dinners, queue, swipe } from './today';
+import { cleanAddress, isNewer, loadVersion, publishedVersion, VERSION, versionLabel, type Version } from './version';
 import { applyTheme, currentChoice, initTheme, isDark, MODES, THEMES, type Mode, type ThemeChoice } from './theme';
 
 type Child = Node | string | null | false;
@@ -97,12 +98,42 @@ function menu(): HTMLElement {
     h('a', { href, 'aria-current': views.includes(view) && 'page' }, icon(path), h('span', {}, label))));
 }
 
+// ---------- Version ----------
+
+// Elementen finns kvar mellan vyerna, så att svaret kan visas utan att ett halvskrivet recept ritas om.
+const updateButton = (): HTMLElement => h('button', { class: 'btn primary', type: 'button', onclick: () => { if (newest) void loadVersion(newest); } }, 'Uppdatera');
+const updateNotice = h('div', { class: 'notice update', role: 'status', hidden: true }, h('span', {}, 'Det finns en ny version'), updateButton());
+const versionStatus = h('p', { class: 'version-status', role: 'status' });
+const versionUpdate = h('div', { hidden: true }, updateButton());
+let newest: Version | null = null;
+let checked = 0;
+async function checkVersion(): Promise<void> {
+  if (import.meta.env.DEV) {
+    versionStatus.textContent = 'Lokal testversion, inte den publicerade sidan.';
+    return;
+  }
+  checked = Date.now();
+  if (!newest) versionStatus.textContent = 'Kontrollerar om det finns en nyare version…';
+  try {
+    const published = await publishedVersion();
+    newest = isNewer(published, VERSION) ? published : null;
+    updateNotice.hidden = versionUpdate.hidden = !newest;
+    versionStatus.textContent = newest ? `Det finns en nyare version från ${versionLabel(newest)}.` : '✓ Du har den senaste versionen.';
+  } catch {
+    if (!newest) versionStatus.textContent = 'Kunde inte kontrollera om det finns en nyare version. Är du uppkopplad?';
+  }
+}
+function versionSection(): HTMLElement {
+  void checkVersion();
+  return h('section', { class: 'setting' }, h('h2', {}, 'Version'), h('p', {}, versionLabel(VERSION)), versionStatus, versionUpdate);
+}
+
 function page(...children: Child[]): void {
   app.replaceChildren(
     h('header', {},
       h('a', { class: 'brand', href: '#/' }, logo(), 'Receptia'),
       menu()),
-    h('main', {}, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
+    h('main', {}, updateNotice, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
 }
 function center(...children: Child[]): void {
   app.replaceChildren(h('main', { class: 'center' }, logo(), h('h1', {}, 'Receptia'), ...children));
@@ -597,7 +628,7 @@ function themePicker(): HTMLElement {
 }
 
 function settingsView(): void {
-  page(h('h1', {}, 'Inställningar'), themePicker(), household && householdSection(household), !LOCAL_MODE && logoutButton());
+  page(h('h1', {}, 'Inställningar'), themePicker(), household && householdSection(household), versionSection(), !LOCAL_MODE && logoutButton());
 }
 function householdSection(household: Household): HTMLElement {
   return h('section', { class: 'setting' }, h('h2', {}, `Hushåll: ${household.name}`),
@@ -677,6 +708,10 @@ window.addEventListener('hashchange', () => {
   render();
   scrollTo(0, 0);
 });
+cleanAddress();
+void checkVersion();
+// Appen kan ligga öppen länge på telefonen: kontrollera igen när man kommer tillbaka
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checked > 60_000) void checkVersion(); });
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
 // Hämta den andres ändringar när appen öppnas igen, men stör aldrig någon som skriver
