@@ -7,6 +7,7 @@ import {
   loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, setFavorite, shrink, type Household,
 } from './store';
 import { applyFilter, minutes, parseTags, SUGGESTED_TAGS, usedTags, type Filter } from './tags';
+import { day, dinners, queue, swipe } from './today';
 import { applyTheme, currentChoice, initTheme, isDark, MODES, THEMES, type Mode, type ThemeChoice } from './theme';
 
 type Child = Node | string | null | false;
@@ -66,13 +67,33 @@ const go = (hash: string): void => {
   else location.hash = hash;
 };
 
+/** Menyn: adress, namn, vilka sidor som hör dit och ikonens linjer (24 × 24). */
+const MENU: [hash: string, label: string, views: string[], path: string][] = [
+  ['#/', 'Recept', ['', 'recept', 'redigera'], 'M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20'],
+  ['#/idag', 'Idag', ['idag'], 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-1.8-3-5s1.3-6 3-6 3 2.8 3 6-1 5-3 5z'],
+  ['#/nytt', 'Nytt recept', ['nytt'], 'M12 5v14M5 12h14'],
+  ['#/installningar', 'Inställningar', ['installningar'], 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+];
+function icon(path: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(svg.namespaceURI!, 'path');
+  line.setAttribute('d', path);
+  svg.append(line);
+  return svg;
+}
+function menu(): HTMLElement {
+  const view = location.hash.split('/')[1] ?? '';
+  return h('nav', { 'aria-label': 'Meny' }, ...MENU.map(([href, label, views, path]) =>
+    h('a', { href, 'aria-current': views.includes(view) && 'page' }, icon(path), h('span', {}, label))));
+}
+
 function page(...children: Child[]): void {
   app.replaceChildren(
     h('header', {},
       h('a', { class: 'brand', href: '#/' }, 'Receptia'),
-      h('nav', {},
-        h('a', { class: 'btn ghost', href: '#/installningar' }, 'Inställningar'),
-        h('a', { class: 'btn primary', href: '#/nytt' }, 'Nytt recept'))),
+      menu()),
     h('main', {}, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
 }
 function center(...children: Child[]): void {
@@ -129,8 +150,8 @@ function favoriteButton(r: Recipe, cls: string, onchange?: () => void): HTMLElem
   return btn;
 }
 
-function listView(): void {
-  const grid = h('div', { class: 'grid' });
+/** Filterknapparna. Ändrar `filter` på plats och anropar `draw` efteråt. */
+function filterBar(filter: Filter, draw: () => void): HTMLElement {
   const filters = h('div', { class: 'chips filters', role: 'group', 'aria-label': 'Filtrera recept' });
   const drawFilters = (): void => {
     const tags = usedTags(recipes);
@@ -153,13 +174,19 @@ function listView(): void {
       chips.push(chip(t, on, () => { filter.tags = on ? filter.tags.filter((x) => x !== t) : [...filter.tags, t]; }));
     }
     if (filter.favorites || filter.quick || filter.tags.length) {
-      const clear = chip('Rensa filter', false, () => { filter = { favorites: false, quick: false, tags: [] }; });
+      const clear = chip('Rensa filter', false, () => { Object.assign(filter, { favorites: false, quick: false, tags: [] }); });
       clear.removeAttribute('aria-pressed');
       clear.classList.add('ghost');
       chips.push(clear);
     }
     filters.replaceChildren(...chips);
   };
+  drawFilters();
+  return filters;
+}
+
+function listView(): void {
+  const grid = h('div', { class: 'grid' });
   const draw = (): void => {
     const hits = search(applyFilter(recipes, filter, favorites), query);
     grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
@@ -171,16 +198,141 @@ function listView(): void {
     if (!hits.length) {
       grid.append(h('p', { class: 'empty' }, recipes.length
         ? 'Inga recept matchar din sökning och dina filter.'
-        : 'Inga recept än. Lägg till det första med knappen Nytt recept.'));
+        : 'Inga recept än. Lägg till det första med Nytt recept i menyn.'));
     }
   };
   page(
     h('input', { type: 'search', class: 'search', placeholder: 'Sök på namn eller ingrediens', 'aria-label': 'Sök recept', value: query,
       oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; draw(); } }),
-    filters, grid);
-  drawFilters();
+    filterBar(filter, draw), grid);
   draw();
 }
+
+// ---------- Vad ska vi äta idag? ----------
+
+// Nej-svaren och ordningen gäller tills appen stängs. Dagens val sparas på enheten till midnatt.
+let todayFilter: Filter = { favorites: false, quick: false, tags: [] };
+let passed: string[] = [];
+let luck = new Map<string, number>();
+let answer: ((yes: boolean) => void) | null = null;
+const CHOICE = 'receptia-idag';
+function todaysChoice(): Recipe | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHOICE) ?? 'null') as { id?: string; day?: string } | null;
+    return saved?.day === day() ? recipes.find((r) => r.id === saved.id) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+const facts = (r: Recipe): string => [r.time, r.servings].filter(Boolean).join(' · ');
+
+function proposal(r: Recipe): HTMLElement {
+  const items = r.ingredients.filter((i) => !i.endsWith(':')).map((i) => (splitAmount(i)[1] || i).split(',')[0]);
+  return h('div', { class: 'proposal' }, r.image ? picture(r.image, 'thumb') : null,
+    h('h2', {}, r.title), facts(r) && h('p', { class: 'muted' }, facts(r)),
+    r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null,
+    items.length ? h('p', { class: 'contents' }, items.slice(0, 6).join(', ') + (items.length > 6 ? ` och ${items.length - 6} till` : '')) : null,
+    h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Ja'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Nej'));
+}
+
+/** Låter kortet följa fingret eller musen i sidled. Lodrät rörelse rullar sidan som vanligt. */
+function draggable(card: HTMLElement, done: (yes: boolean) => void): void {
+  let start: { x: number; t: number; id: number } | null = null;
+  const move = (dx: number): void => {
+    card.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 25}deg)` : '';
+    card.style.setProperty('--yes', String(Math.min(Math.max(dx / 90, 0), 1)));
+    card.style.setProperty('--no', String(Math.min(Math.max(-dx / 90, 0), 1)));
+  };
+  card.addEventListener('dragstart', (e) => e.preventDefault());
+  card.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    start = { x: e.clientX, t: e.timeStamp, id: e.pointerId };
+    card.setPointerCapture(e.pointerId);
+    card.classList.add('dragging');
+  });
+  card.addEventListener('pointermove', (e) => { if (start?.id === e.pointerId) move(e.clientX - start.x); });
+  const end = (e: PointerEvent): void => {
+    if (start?.id !== e.pointerId) return;
+    const result = e.type === 'pointerup' ? swipe(e.clientX - start.x, e.timeStamp - start.t) : null;
+    start = null;
+    card.classList.remove('dragging');
+    if (result) done(result === 'yes');
+    else move(0);
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function todayView(): void {
+  const chosen = todaysChoice();
+  if (chosen) {
+    const title = h('h2', { tabindex: '-1' }, chosen.title);
+    page(h('h1', {}, 'Idag blir det'), h('section', { class: 'today' },
+      h('div', { class: 'proposal' }, chosen.image ? picture(chosen.image, 'thumb') : null, title,
+        facts(chosen) && h('p', { class: 'muted' }, facts(chosen))),
+      h('div', { class: 'answers' },
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          localStorage.removeItem(CHOICE);
+          passed.push(chosen.id);
+          render();
+        } }, 'Välj något annat'),
+        h('a', { class: 'btn primary', href: `#/recept/${chosen.id}` }, 'Visa receptet'))));
+    return;
+  }
+  const deck = h('div', { class: 'deck', 'aria-live': 'polite' });
+  const no = h('button', { class: 'btn', type: 'button', onclick: () => answer?.(false) }, '← Nej');
+  const yes = h('button', { class: 'btn primary', type: 'button', onclick: () => answer?.(true) }, 'Ja →');
+  const undo = h('button', { class: 'btn ghost', type: 'button', onclick: () => { passed.pop(); draw(); } }, 'Ångra senaste nej');
+  const buttons = h('div', { class: 'answers' }, no, yes);
+  const draw = (): void => {
+    const pool = applyFilter(dinners(recipes, todayFilter.tags), todayFilter, favorites);
+    const [first, next] = queue(pool, passed, luck);
+    answer = null;
+    buttons.hidden = !first;
+    undo.hidden = !first || !passed.length;
+    if (!first) {
+      deck.replaceChildren(h('div', { class: 'proposal' },
+        h('h2', {}, pool.length ? 'Du har sagt nej till alla' : 'Inga förslag'),
+        h('p', {}, pool.length ? 'Gå igenom dem igen eller ändra filtren.'
+          : recipes.length ? 'Inga recept passar filtren.' : 'Lägg till några recept först, så får du förslag här.'),
+        pool.length ? h('button', { class: 'btn primary', type: 'button', onclick: () => { passed = []; luck = new Map(); draw(); } }, 'Börja om') : null));
+      return;
+    }
+    const card = proposal(first);
+    card.classList.add('top');
+    const decide = (isYes: boolean): void => {
+      if (answer !== decide) return; // svaret är redan på väg
+      answer = null;
+      card.classList.add(isYes ? 'out-yes' : 'out-no');
+      card.style.transform = '';
+      setTimeout(() => {
+        if (!card.isConnected) return;
+        if (isYes) {
+          localStorage.setItem(CHOICE, JSON.stringify({ id: first.id, day: day() }));
+          render();
+          app.querySelector<HTMLElement>('.today h2')?.focus();
+        } else {
+          passed.push(first.id);
+          draw();
+        }
+      }, 220);
+    };
+    answer = decide;
+    draggable(card, decide);
+    const behind = next && proposal(next);
+    behind?.setAttribute('aria-hidden', 'true');
+    deck.replaceChildren(...(behind ? [behind, card] : [card]));
+  };
+  page(h('h1', {}, 'Vad ska vi äta idag?'),
+    h('p', { class: 'muted' }, 'Svep åt höger för ja och åt vänster för nej.'),
+    filterBar(todayFilter, draw), h('section', { class: 'today' }, deck, buttons, undo));
+  draw();
+}
+document.addEventListener('keydown', (e) => {
+  if (!answer || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  if (e.key === 'ArrowRight') answer(true);
+  else if (e.key === 'ArrowLeft') answer(false);
+});
 
 /** Rader som slutar med kolon visas som mellanrubriker, t.ex. "Till såsen:". */
 function sections(items: string[], tag: 'ul' | 'ol'): HTMLElement[] {
@@ -462,8 +614,10 @@ function render(): void {
   const recipe = recipes.find((r) => r.id === id);
   if (view !== 'nytt') imported = null;
   dirty = false;
+  answer = null;
   if (view === 'nytt') editView(null);
   else if (view === 'installningar') settingsView();
+  else if (view === 'idag') todayView();
   else if (view === 'recept' && recipe) recipeView(recipe);
   else if (view === 'redigera' && recipe) editView(recipe);
   else if (view) location.replace('#/');
@@ -530,6 +684,9 @@ if (!CONFIGURED) {
     favorites = new Set();
     query = '';
     filter = { favorites: false, quick: false, tags: [] };
+    todayFilter = { favorites: false, quick: false, tags: [] };
+    passed = [];
+    luck = new Map();
     household = null;
     dirty = false;
     // setTimeout: Supabase-anrop direkt i den här callbacken kan låsa sig
