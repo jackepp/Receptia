@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { parseChoice, type ThemeChoice } from './theme';
+import type { Meal } from './log';
 import { parseBlocks, safeUrl, type Draft, type Recipe } from './recipe';
 
 /** `npm run dev`: ingen inloggning, allt sparas bara i den här webbläsaren. */
@@ -71,6 +72,40 @@ export async function setFavorite(id: string, on: boolean): Promise<void> {
     ? await sb.from('recipe_favorites').insert({ recipe_id: id })
     : await sb.from('recipe_favorites').delete().eq('recipe_id', id);
   if (error && error.code !== '23505') throw error; // redan favorit, t.ex. från en annan enhet
+}
+
+// Matloggen delas av hushållet, precis som recepten
+const LOCAL_MEALS = 'receptia-meals';
+export async function loadMeals(): Promise<Meal[]> {
+  if (LOCAL_MODE) return JSON.parse(localStorage.getItem(LOCAL_MEALS) ?? '[]');
+  // Supabase lämnar högst 1000 rader åt gången
+  const all: Meal[] = [];
+  for (;;) {
+    const { data, error } = await sb.from('meals').select('id, day, title, recipe_id')
+      .order('day', { ascending: false }).order('id').range(all.length, all.length + 999);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < 1000) return all;
+  }
+}
+export async function addMeal(meal: Omit<Meal, 'id'>, household: Household | null): Promise<Meal> {
+  const saved = { ...meal, id: crypto.randomUUID() };
+  if (LOCAL_MODE) {
+    localStorage.setItem(LOCAL_MEALS, JSON.stringify([...await loadMeals(), saved]));
+    return saved;
+  }
+  if (!household) throw new Error('Inget hushåll valt.');
+  const { error } = await sb.from('meals').insert({ ...saved, household_id: household.id });
+  if (error) throw error;
+  return saved;
+}
+export async function deleteMeal(id: string): Promise<void> {
+  if (LOCAL_MODE) {
+    localStorage.setItem(LOCAL_MEALS, JSON.stringify((await loadMeals()).filter((m) => m.id !== id)));
+    return;
+  }
+  const { error } = await sb.from('meals').delete().eq('id', id);
+  if (error) throw error;
 }
 
 const isStored = (image: string): boolean => !!image && !/^(https?|data):/.test(image);

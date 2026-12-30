@@ -116,3 +116,24 @@ create policy "own favorites" on public.recipe_favorites for all to authenticate
 
 revoke all on public.recipe_favorites from anon, authenticated;
 grant select, insert, delete on public.recipe_favorites to authenticated;
+
+-- Matlogg: vad hushållet åt dag för dag. Tas receptet bort finns raden kvar med sitt namn.
+create table if not exists public.meals (
+  id           uuid primary key,
+  household_id uuid not null references public.households(id) on delete cascade,
+  day          date not null,
+  title        text not null check (length(title) between 1 and 200),
+  recipe_id    uuid references public.recipes(id) on delete set null
+);
+create index if not exists meals_household_day on public.meals (household_id, day);
+create index if not exists meals_recipe on public.meals (recipe_id);
+alter table public.meals enable row level security;
+
+drop policy if exists "household meals" on public.meals;
+create policy "household meals" on public.meals for all to authenticated
+  using (household_id = (select public.my_household()))
+  with check (household_id = (select public.my_household())
+    and (recipe_id is null or exists (select 1 from public.recipes r where r.id = recipe_id)));
+
+revoke all on public.meals from anon, authenticated;
+grant select, insert, delete on public.meals to authenticated;

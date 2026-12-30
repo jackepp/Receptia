@@ -131,7 +131,7 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
 @media (max-width: 700px) {
   /* Mobil: menyn ligger längst ner, inom räckhåll för tummen */
   header { position: static; }
-  header nav { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  header nav { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
   nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: .76rem; }
   main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -174,3 +174,25 @@ main:has(.deck) { overflow-x: clip; }
 .facts.bare { position: absolute; top: 0; right: 0; width: auto; }
 .intro-text:has(.facts.bare) h1 { padding-right: 130px; }
 @media (max-width: 1000px) { .intro-text:has(.facts.bare) h1 { padding-right: 60px; } }
+/* Matlogg */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.log-cols { display: grid; gap: 40px; }
+.log-cols > * { min-width: 0; }
+.stats a.chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.day { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.day h3 { margin: 0; font-size: .9rem; font-weight: 500; color: var(--muted); }
+.day ul, .bars ol { margin: 0; padding: 0; list-style: none; }
+.day li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
+.day .empty { padding-inline: 0; color: var(--muted); }
+.stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.stats h3 { margin: 0 0 10px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { display: grid; padding: 14px 16px; border-radius: 10px; background: var(--soft); }
+.tile strong { font-size: 2rem; line-height: 1.2; }
+.bars ol { display: grid; gap: 12px; }
+.bars li { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; overflow-wrap: anywhere; }
+.bar { grid-column: 1 / -1; width: calc(100% * var(--part)); height: 10px; border-radius: 0 4px 4px 0; background: var(--accent); }
+@media (min-width: 760px) {
+  .meal-form { grid-template-columns: 1fr 180px auto; align-items: end; max-width: none; }
+  .log-cols { grid-template-columns: 1fr 1fr; gap: 64px; }
+}

@@ -1,10 +1,11 @@
 import '@fontsource-variable/inter';
 import './style.css';
 import './designs.css';
+import { addDays, dayLabel, dishCounts, findRecipe, mealRecipe, recent, tagCounts, week, weekLabel, type Count, type Meal } from './log';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
-  CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadFavorites, loadRecipes,
+  addMeal, CONFIGURED, createHousehold, deleteMeal, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadFavorites, loadMeals, loadRecipes,
   loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, setFavorite, shrink, type Household,
 } from './store';
 import { isSpice } from './spices';
@@ -35,6 +36,7 @@ let recipes: Recipe[] = [];
 let household: Household | null = null;
 let userId: string | null = null;
 let favorites = new Set<string>();
+let meals: Meal[] | null = []; // null: loggen gick inte att hämta
 let query = '';
 let filter: Filter = { favorites: false, quick: false, tags: [] };
 let imported: Draft | null = null;
@@ -74,7 +76,8 @@ const go = (hash: string): void => {
 const MENU: [hash: string, label: string, views: string[], path: string][] = [
   ['#/', 'Recept', ['', 'recept', 'redigera'], 'M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20'],
   ['#/idag', 'Idag', ['idag'], 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-1.8-3-5s1.3-6 3-6 3 2.8 3 6-1 5-3 5z'],
-  ['#/nytt', 'Nytt recept', ['nytt'], 'M12 5v14M5 12h14'],
+  ['#/logg', 'Logg', ['logg'], 'M5 5.5h14v14.5H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4'],
+  ['#/nytt', 'Nytt', ['nytt'], 'M12 5v14M5 12h14'],
   ['#/installningar', 'Inställningar', ['installningar'], 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
 ];
 function icon(path: string, viewBox = '0 0 24 24'): SVGSVGElement {
@@ -324,7 +327,7 @@ function todayView(): void {
           passed.push(chosen.id);
           render();
         } }, 'Välj något annat'),
-        h('a', { class: 'btn primary', href: `#/recept/${chosen.id}` }, 'Visa receptet'))));
+        h('a', { class: 'btn primary', href: `#/recept/${chosen.id}` }, 'Visa receptet')), logButton(chosen)));
     return;
   }
   const deck = h('div', { class: 'deck', 'aria-live': 'polite' });
@@ -381,6 +384,109 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') answer(true);
   else if (e.key === 'ArrowLeft') answer(false);
 });
+
+/** Loggar receptet som dagens mat med ett tryck. */
+function logButton(r: Recipe): HTMLElement | null {
+  if (!meals) return null;
+  const done = meals.some((m) => m.day === day() && m.recipe_id === r.id);
+  const btn = h('button', { class: 'btn', type: 'button', disabled: done, onclick: () => void run(btn, 'Loggar…', async () => {
+    const saved = await addMeal({ day: day(), title: r.title, recipe_id: r.id }, household);
+    meals = [...meals ?? [], saved];
+    toast(`${r.title} är loggad idag`);
+    btn.replaceWith(logButton(r)!);
+  }) }, done ? '✓ Loggad idag' : 'Vi åt det här idag');
+  return btn;
+}
+
+const PERIODS: [days: number, label: string][] = [[30, '30 dagar'], [90, '3 månader'], [0, 'Allt']];
+let logPeriod = 30;
+let logWeek = ''; // en dag i veckan som visas, tomt = den här veckan
+
+function bars(title: string, counts: Count[]): HTMLElement | null {
+  if (!counts.length) return null;
+  const max = counts[0].count;
+  return h('section', { class: 'bars' }, h('h3', {}, title), h('ol', { role: 'list' }, ...counts.map((c) => h('li', {},
+    c.recipe ? h('a', { href: `#/recept/${c.recipe.id}` }, c.label) : h('span', {}, c.label),
+    h('strong', {}, String(c.count), h('span', { class: 'sr' }, c.count === 1 ? ' gång' : ' gånger')),
+    h('span', { class: 'bar', 'aria-hidden': 'true', style: `--part: ${c.count / max}` })))));
+}
+
+function logView(): void {
+  if (!meals) {
+    page(h('h1', {}, 'Matlogg'), h('p', {}, 'Matloggen kunde inte hämtas.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => void refresh() }, 'Försök igen'));
+    return;
+  }
+  const today = day();
+  const when = h('input', { type: 'date', required: true, max: today, value: today });
+  const what = h('input', { type: 'text', required: true, maxlength: 200, list: 'dishes', autocomplete: 'off', placeholder: 'Välj ett recept eller skriv själv' });
+  const save = h('button', { class: 'btn primary' }, 'Lägg till');
+  const names = [...new Set([...recipes.map((r) => r.title), ...dishCounts(meals, recipes).map((c) => c.label)])].sort((a, b) => a.localeCompare(b, 'sv'));
+  const form = h('form', { class: 'importer meal-form', onsubmit: (e: Event) => {
+    e.preventDefault();
+    const title = what.value.trim();
+    if (!title) return;
+    void run(save, 'Sparar…', async () => {
+      const saved = await addMeal({ day: when.value, title, recipe_id: findRecipe(title, recipes)?.id ?? null }, household);
+      meals = [...meals ?? [], saved];
+      what.value = '';
+      logWeek = saved.day;
+      draw();
+      toast(`${title} är loggad`);
+    });
+  } }, field('Vad åt ni?', what), field('Dag', when), save, h('datalist', { id: 'dishes' }, ...names.map((n) => h('option', { value: n }))));
+  const days = h('div', { class: 'log' });
+  const stats = h('section', { class: 'stats' });
+
+  const remove = (m: Meal): void => {
+    if (!confirm(`Ta bort "${m.title}" från loggen?`)) return;
+    deleteMeal(m.id).then(() => {
+      meals = (meals ?? []).filter((x) => x.id !== m.id);
+      draw();
+    }).catch((e) => { console.error(e); toast(errMsg(e)); });
+  };
+  const draw = (): void => {
+    const all = meals ?? [];
+    const shown = week(logWeek || today);
+    const move = (n: number) => (): void => { logWeek = addDays(shown[0], n); draw(); };
+    const next = h('button', { class: 'btn step', type: 'button', 'aria-label': 'Nästa vecka', disabled: shown.includes(today), onclick: move(7) }, '→');
+    days.replaceChildren(
+      h('div', { class: 'stepper' }, h('button', { class: 'btn step', type: 'button', 'aria-label': 'Föregående vecka', onclick: move(-7) }, '←'),
+        h('output', {}, weekLabel(shown, today)), next),
+      ...shown.filter((d) => d <= today).reverse().map((d) => {
+        const eaten = all.filter((m) => m.day === d);
+        const label = dayLabel(d, today);
+        return h('div', { class: 'day' }, h('h3', {}, label),
+          eaten.length ? h('ul', { role: 'list' }, ...eaten.map((m) => {
+            const r = mealRecipe(m, recipes);
+            const title = r?.title ?? m.title;
+            return h('li', {}, r ? h('a', { href: `#/recept/${r.id}` }, title) : h('span', {}, title),
+              h('button', { class: 'btn ghost step', type: 'button', 'aria-label': `Ta bort ${title}, ${label}`, onclick: () => remove(m) }, '×'));
+          })) : h('button', { class: 'btn ghost empty', type: 'button', 'aria-label': `Lägg till för ${label}`, onclick: () => {
+            when.value = d;
+            form.scrollIntoView({ block: 'center' });
+            what.focus();
+          } }, '+ Lägg till'));
+      }));
+
+    const part = recent(all, logPeriod, today);
+    const dishes = dishCounts(part, recipes);
+    const tile = (n: number, one: string, many: string): HTMLElement => h('div', { class: 'tile' }, h('strong', {}, String(n)), h('span', {}, n === 1 ? one : many));
+    const eatenIds = new Set(dishes.map((c) => c.recipe?.id));
+    const waiting = recipes.filter((r) => !eatenIds.has(r.id)).sort((a, b) => a.title.localeCompare(b.title, 'sv')).slice(0, 5);
+    stats.replaceChildren(h('h2', {}, 'Statistik'),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Period' }, ...PERIODS.map(([n, label]) =>
+        h('button', { class: 'btn chip', type: 'button', 'aria-pressed': String(n === logPeriod), onclick: () => { logPeriod = n; draw(); } }, label))),
+      ...(part.length ? [
+        h('div', { class: 'tiles' }, tile(new Set(part.map((m) => m.day)).size, 'loggad dag', 'loggade dagar'), tile(dishes.length, 'olika rätt', 'olika rätter')),
+        bars('Det ni äter mest', dishes.slice(0, 5)), bars('Vanligaste taggarna', tagCounts(part, recipes).slice(0, 5)),
+        waiting.length ? h('section', {}, h('h3', {}, logPeriod ? 'Inte ätit på ett tag' : 'Aldrig loggade'),
+          h('div', { class: 'chips' }, ...waiting.map((r) => h('a', { class: 'btn chip', href: `#/recept/${r.id}` }, r.title)))) : null,
+      ].filter((x) => x !== null) : [h('p', { class: 'muted' }, 'Inget är loggat under perioden än.')]));
+  };
+  page(h('h1', {}, 'Matlogg'), form, h('div', { class: 'log-cols' }, days, stats));
+  draw();
+}
 
 const LEAF = 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8';
 /** Rader som slutar med kolon visas som mellanrubriker, t.ex. "Till såsen:". */
@@ -465,7 +571,7 @@ function recipeView(r: Recipe): void {
       h('section', { class: 'method' }, h('h2', {}, 'Gör så här'), hint, ...sections(r.steps, 'ol'))),
     r.notes ? h('section', { class: 'notes' }, h('h2', {}, 'Anteckningar'), h('p', { class: 'pre' }, r.notes)) : null,
     src ? h('p', {}, h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, `Från ${new URL(src).hostname.replace(/^www\./, '')}`)) : null,
-    h('div', { class: 'actions' }, h('a', { class: 'btn', href: `#/redigera/${r.id}` }, 'Redigera'), del)));
+    h('div', { class: 'actions' }, logButton(r), h('a', { class: 'btn', href: `#/redigera/${r.id}` }, 'Redigera'), del)));
 }
 
 function editView(old: Recipe | null): void {
@@ -673,21 +779,26 @@ function render(): void {
   if (view === 'nytt') editView(null);
   else if (view === 'installningar') settingsView();
   else if (view === 'idag') todayView();
+  else if (view === 'logg') logView();
   else if (view === 'recept' && recipe) recipeView(recipe);
   else if (view === 'redigera' && recipe) editView(recipe);
   else if (view) location.replace('#/');
   else listView();
 }
 
+/** Ett fel i loggen får inte hindra att recepten visas. */
+const tryMeals = (): Promise<Meal[] | null> => loadMeals().catch((e) => { console.error(e); return null; });
+
 async function refresh(): Promise<void> {
   const user = userId;
   try {
     const hh = LOCAL_MODE ? null : await getHousehold();
-    const [all, favs] = LOCAL_MODE || hh ? await Promise.all([loadRecipes(), loadFavorites()]) : [[], new Set<string>()];
+    const [all, favs, log] = LOCAL_MODE || hh ? await Promise.all([loadRecipes(), loadFavorites(), tryMeals()]) : [[], new Set<string>(), []];
     if (user !== userId) return; // utloggad eller bytt konto under hämtningen
     household = hh;
     recipes = all;
     favorites = favs;
+    meals = log;
     if (LOCAL_MODE || hh) render();
     else onboardingView();
   } catch (e) {
@@ -716,14 +827,15 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
 
 // Hämta den andres ändringar när appen öppnas igen, men stör aldrig någon som skriver
 document.addEventListener('visibilitychange', () => {
-  const editing = /^#\/(nytt|redigera|installningar)/.test(location.hash);
-  if (document.hidden || LOCAL_MODE || !household || editing) return;
-  void Promise.all([loadRecipes(), loadFavorites()]).then(([all, favs]) => {
-    if (!household || /^#\/(nytt|redigera|installningar)/.test(location.hash)) return;
+  const editing = (): boolean => /^#\/(nytt|redigera|installningar)/.test(location.hash) || !!app.querySelector<HTMLInputElement>('.meal-form input')?.value;
+  if (document.hidden || LOCAL_MODE || !household || editing()) return;
+  void Promise.all([loadRecipes(), loadFavorites(), tryMeals()]).then(([all, favs, log]) => {
+    if (!household || editing()) return;
     const same = (a: Set<string>, b: Set<string>): boolean => a.size === b.size && [...a].every((x) => b.has(x));
-    if (JSON.stringify(all) === JSON.stringify(recipes) && same(favs, favorites)) return;
+    if (JSON.stringify(all) === JSON.stringify(recipes) && same(favs, favorites) && JSON.stringify(log) === JSON.stringify(meals)) return;
     recipes = all;
     favorites = favs;
+    meals = log ?? meals;
     render();
   }).catch((e) => console.warn('Kunde inte uppdatera', e));
 });
@@ -741,6 +853,8 @@ if (!CONFIGURED) {
     userId = next;
     recipes = [];
     favorites = new Set();
+    meals = [];
+    logWeek = '';
     query = '';
     filter = { favorites: false, quick: false, tags: [] };
     todayFilter = { favorites: false, quick: false, tags: [] };
