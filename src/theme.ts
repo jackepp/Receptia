@@ -1,7 +1,7 @@
 export interface Palette { bg: string; surface: string; text: string; muted: string; line: string; accent: string; onAccent: string; soft: string }
 export interface Theme { name: string; light: Palette; dark: Palette }
 export type Mode = 'auto' | 'light' | 'dark';
-export interface ThemeChoice { theme: string; mode: Mode }
+export interface ThemeChoice { theme: string; mode: Mode; images: boolean }
 
 const p = (bg: string, surface: string, text: string, muted: string, line: string, accent: string, onAccent: string, soft: string): Palette =>
   ({ bg, surface, text, muted, line, accent, onAccent, soft });
@@ -30,7 +30,7 @@ export const THEMES: Record<string, Theme> = {
     dark: p('#0e0e0e', '#1b1b1b', '#f2f2f2', '#a6a6a6', '#363636', '#f2f2f2', '#111111', '#292929') },
 };
 export const MODES: Record<Mode, string> = { auto: 'Som enheten', light: 'Ljust', dark: 'Mörkt' };
-export const DEFAULT_CHOICE: ThemeChoice = { theme: 'kanel', mode: 'auto' };
+export const DEFAULT_CHOICE: ThemeChoice = { theme: 'kanel', mode: 'auto', images: true };
 
 /** Okända eller trasiga värden blir standardtemat. */
 export function parseChoice(v: unknown): ThemeChoice {
@@ -38,6 +38,7 @@ export function parseChoice(v: unknown): ThemeChoice {
   return {
     theme: typeof o.theme === 'string' && Object.hasOwn(THEMES, o.theme) ? o.theme : DEFAULT_CHOICE.theme,
     mode: typeof o.mode === 'string' && Object.hasOwn(MODES, o.mode) ? (o.mode as Mode) : DEFAULT_CHOICE.mode,
+    images: o.images !== false,
   };
 }
 
@@ -53,6 +54,7 @@ export function applyTheme(next: ThemeChoice): void {
   choice = next;
   const dark = isDark(next.mode);
   const c = THEMES[next.theme][dark ? 'dark' : 'light'];
+  document.documentElement.classList.toggle('no-images', !next.images);
   const root = document.documentElement.style;
   root.colorScheme = dark ? 'dark' : 'light';
   for (const [k, v] of Object.entries(c)) root.setProperty(k === 'onAccent' ? '--on-accent' : `--${k}`, v);

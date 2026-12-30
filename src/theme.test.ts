@@ -25,5 +25,7 @@ for (const [id, t] of Object.entries(THEMES)) {
 it('parseChoice faller tillbaka på standard', () => {
   expect(parseChoice(undefined)).toEqual(DEFAULT_CHOICE);
   expect(parseChoice({ theme: 'constructor', mode: 'x' })).toEqual(DEFAULT_CHOICE);
-  expect(parseChoice({ theme: 'hallon', mode: 'dark' })).toEqual({ theme: 'hallon', mode: 'dark' });
+  expect(parseChoice({ theme: 'hallon', mode: 'dark' })).toEqual({ theme: 'hallon', mode: 'dark', images: true });
+  expect(parseChoice({ images: false }).images).toBe(false);
+  expect(parseChoice({ images: 'x' }).images).toBe(true);
 });

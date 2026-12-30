@@ -410,10 +410,14 @@ function themePicker(): HTMLElement {
   const modes = Object.entries(MODES).map(([id, label]) => h('label', { class: 'mode' },
     h('input', { type: 'radio', name: 'mode', checked: id === currentChoice().mode,
       onchange: () => { chooseTheme({ ...currentChoice(), mode: id as Mode }); draw(); } }), label));
+  const images = ([[true, 'Visa'], [false, 'Dölj']] as const).map(([on, label]) => h('label', { class: 'mode' },
+    h('input', { type: 'radio', name: 'images', checked: on === currentChoice().images,
+      onchange: () => chooseTheme({ ...currentChoice(), images: on }) }), label));
   return h('section', { class: 'setting' }, h('h2', {}, 'Utseende'),
     h('p', { class: 'muted' }, LOCAL_MODE ? 'Sparas i den här webbläsaren.' : 'Gäller bara dig och följer med ditt konto.'),
     h('fieldset', {}, h('legend', {}, 'Färgtema'), grid),
-    h('fieldset', {}, h('legend', {}, 'Ljust eller mörkt'), h('div', { class: 'modes' }, ...modes)));
+    h('fieldset', {}, h('legend', {}, 'Ljust eller mörkt'), h('div', { class: 'modes' }, ...modes)),
+    h('fieldset', {}, h('legend', {}, 'Bilder på recepten'), h('div', { class: 'modes' }, ...images)));
 }
 
 function settingsView(): void {
