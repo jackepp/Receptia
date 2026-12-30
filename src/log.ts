@@ -17,24 +17,22 @@ export function addDays(d: string, n: number): string {
   x.setDate(x.getDate() + n);
   return day(x);
 }
-/** Dagarna i veckan (måndag–söndag) som `d` ligger i. */
-export function week(d: string): string[] {
-  const monday = addDays(d, -((date(d).getDay() + 6) % 7));
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-}
 export function dayLabel(d: string, today: string): string {
   if (d === today) return 'Idag';
   if (d === addDays(today, -1)) return 'Igår';
   const text = date(d).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   return text[0].toUpperCase() + text.slice(1);
 }
-export function weekLabel(days: string[], today: string): string {
-  if (days.includes(today)) return 'Den här veckan';
-  if (days.includes(addDays(today, -7))) return 'Förra veckan';
-  const short = (d: string, year: boolean): string =>
-    date(d).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
-  return `${short(days[0], false)} – ${short(days[6], days[6].slice(0, 4) !== today.slice(0, 4))}`;
+/** Dagboken: senaste måltiden först, uppdelad i månader. */
+export function byMonth(meals: Meal[]): { label: string; meals: Meal[] }[] {
+  const months = new Map<string, Meal[]>();
+  for (const m of [...meals].reverse().sort((a, b) => b.day.localeCompare(a.day))) {
+    const key = m.day.slice(0, 7);
+    months.set(key, [...months.get(key) ?? [], m]);
+  }
+  return [...months].map(([key, list]) => ({ label: date(`${key}-01`).toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' }), meals: list }));
 }
+export const weekday = (d: string): string => date(d).toLocaleDateString('sv-SE', { weekday: 'long' });
 
 /** Receptet med exakt det namnet, så att en rätt som skrivs för hand ändå kopplas till sitt recept. */
 export const findRecipe = (title: string, recipes: Recipe[]): Recipe | undefined => recipes.find((r) => lower(r.title) === lower(title));

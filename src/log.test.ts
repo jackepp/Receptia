@@ -1,23 +1,19 @@
 import { expect, test } from 'vitest';
-import { addDays, dayLabel, dishCounts, picks, place, recent, tagCounts, week, weekLabel, type Meal } from './log';
+import { addDays, byMonth, dayLabel, dishCounts, picks, place, recent, tagCounts, type Meal } from './log';
 import { emptyDraft, type Recipe } from './recipe';
 
 const r = (id: string, title: string, ...tags: string[]): Recipe => ({ ...emptyDraft(), id, title, tags, updated_at: '' });
 const m = (day: string, title: string, recipe_id: string | null = null): Meal => ({ id: day + title, day, title, recipe_id });
 
-test('veckan börjar på måndag, även över årsskifte och sommartid', () => {
-  expect(week('2026-12-30')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
-  expect(week('2027-01-03')[0]).toBe('2026-12-28');
-  expect(new Set(week('2026-03-29')).size).toBe(7);
+test('dagar räknas rätt över sommartid och får läsbara namn', () => {
   expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
-});
-test('dagar och veckor får läsbara namn', () => {
   expect(dayLabel('2026-12-30', '2026-12-30')).toBe('Idag');
   expect(dayLabel('2026-12-29', '2026-12-30')).toBe('Igår');
   expect(dayLabel('2026-12-28', '2026-12-30')).toBe('Måndag 28 december');
-  expect(weekLabel(week('2026-12-30'), '2026-12-30')).toBe('Den här veckan');
-  expect(weekLabel(week('2026-12-23'), '2026-12-30')).toBe('Förra veckan');
-  expect(weekLabel(week('2025-12-10'), '2026-12-30')).toContain('2025');
+});
+test('dagboken har senaste måltiden först, månad för månad', () => {
+  const months = byMonth([m('2026-12-01', 'a'), m('2025-12-30', 'b'), m('2026-12-29', 'c'), m('2026-12-29', 'd')]);
+  expect(months.map((x) => [x.label, x.meals.map((y) => y.title)])).toEqual([['december 2026', ['d', 'c', 'a']], ['december 2025', ['b']]]);
 });
 test('samma rätt räknas ihop, även fri text och omdöpta recept', () => {
   const recipes = [r('lax', 'Citronlax', 'Fisk', 'Vardag'), r('p', 'Pasta', 'Vardag')];

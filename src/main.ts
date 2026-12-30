@@ -1,7 +1,7 @@
 import '@fontsource-variable/inter';
 import './style.css';
 import './designs.css';
-import { addDays, dayLabel, dishCounts, findRecipe, mealRecipe, picks, place, recent, tagCounts, week, weekLabel, type Count, type Meal } from './log';
+import { addDays, byMonth, dayLabel, dishCounts, findRecipe, mealRecipe, picks, place, recent, tagCounts, weekday, type Count, type Meal } from './log';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
@@ -151,8 +151,8 @@ function picture(image: string, cls: string): HTMLElement {
   /** Bilden går inte att hämta: visa receptet som om det saknade bild. */
   const missing = (): void => {
     const owner = box.closest('.card, .proposal, .intro');
-    if (!owner) return;
-    if (owner.matches('.card')) {
+    if (!owner && cls !== 'poster') return;
+    if (!owner || owner.matches('.card')) {
       box.classList.add('empty');
       box.replaceChildren(icon(PLATE));
       return;
@@ -400,7 +400,12 @@ function logButton(r: Recipe): HTMLElement | null {
 
 const PERIODS: [days: number, label: string][] = [[30, '30 dagar'], [90, '3 månader'], [0, 'Allt']];
 let logPeriod = 30;
-let logWeek = ''; // en dag i veckan som visas, tomt = den här veckan
+let logTab = 'dagbok'; // på telefonen visas en flik i taget
+const DIARY_STEP = 30;
+
+/** Liten stående bild av rätten, eller en tallrik om den saknar bild. */
+const poster = (r: Recipe | undefined): HTMLElement =>
+  r?.image ? picture(r.image, 'poster') : h('div', { class: 'poster empty' }, icon(PLATE));
 
 function bars(title: string, counts: Count[]): HTMLElement | null {
   if (!counts.length) return null;
@@ -416,7 +421,7 @@ const inText = (d: string, today: string): string => {
 /** Rätterna efter antal, med en prick för varje dag de åts. Tryck på en rätt för alla dagar. */
 function timeline(counts: Count[], from: string, today: string): HTMLElement {
   const row = (c: Count): HTMLElement => h('li', {}, h('details', {},
-    h('summary', {}, h('span', { class: 'dish' }, c.label), h('strong', {}, `${c.count} ${c.count === 1 ? 'gång' : 'gånger'}`),
+    h('summary', {}, poster(c.recipe), h('span', { class: 'dish' }, c.label), h('strong', {}, `${c.count} ${c.count === 1 ? 'gång' : 'gånger'}`),
       h('span', { class: 'dots', 'aria-hidden': 'true' }, ...[...new Set(c.days)].reverse().map((d) =>
         h('i', { style: `--at: ${place(d, from, today)}`, title: dayLabel(d, today) }))),
       h('small', {}, `Senast ${inText(c.days[0], today)}`)),
@@ -450,7 +455,6 @@ function logView(): void {
       const saved = await addMeal({ day: on, title, recipe_id: findRecipe(title, recipes)?.id ?? null }, household);
       meals = [...meals ?? [], saved];
       if (btn === save) what.value = '';
-      logWeek = on;
       if (!form.isConnected) return; // användaren har gått vidare under tiden
       draw();
       toast(`${title} är loggad ${inText(on, today)}`);
@@ -475,7 +479,8 @@ function logView(): void {
     if (what.value.trim()) log(save, what.value.trim());
   } }, h('h2', {}, 'Vad åt ni?'), whenChips, quick, h('div', { class: 'inline' }, what, save),
     h('datalist', { id: 'dishes' }, ...names.map((n) => h('option', { value: n }))));
-  const days = h('div', { class: 'log' });
+  let diaryMax = DIARY_STEP;
+  const diary = h('div', { class: 'diary' });
   const stats = h('section', { class: 'stats' });
 
   const remove = (m: Meal): void => {
@@ -487,34 +492,32 @@ function logView(): void {
   };
   const draw = (): void => {
     const all = meals ?? [];
-    const shown = week(logWeek || today);
-    const move = (n: number) => (): void => { logWeek = addDays(shown[0], n); draw(); };
-    const next = h('button', { class: 'btn step', type: 'button', 'aria-label': 'Nästa vecka', disabled: shown.includes(today), onclick: move(7) }, '→');
-    days.replaceChildren(
-      h('div', { class: 'stepper' }, h('button', { class: 'btn step', type: 'button', 'aria-label': 'Föregående vecka', onclick: move(-7) }, '←'),
-        h('output', {}, weekLabel(shown, today)), next),
-      ...shown.filter((d) => d <= today).reverse().map((d) => {
-        const eaten = all.filter((m) => m.day === d);
-        const label = dayLabel(d, today);
-        return h('div', { class: 'day' }, h('h3', {}, label),
-          eaten.length ? h('ul', { role: 'list' }, ...eaten.map((m) => {
-            const r = mealRecipe(m, recipes);
-            const title = r?.title ?? m.title;
-            return h('li', {}, r ? h('a', { href: `#/recept/${r.id}` }, title) : h('span', {}, title),
-              h('button', { class: 'btn ghost step', type: 'button', 'aria-label': `Ta bort ${title}, ${label}`, onclick: () => remove(m) }, '×'));
-          })) : h('button', { class: 'btn ghost empty', type: 'button', 'aria-label': `Lägg till för ${label}`, onclick: () => {
-            choose(d);
-            form.scrollIntoView({ block: 'center' });
-            quick.querySelector('button')?.focus({ preventScroll: true });
-          } }, '+ Lägg till'));
-      }));
+    const newest = byMonth(all).flatMap((x) => x.meals);
+    diary.replaceChildren(...byMonth(newest.slice(0, diaryMax).reverse()).map((month) => h('section', {}, h('h2', { class: 'month' }, month.label),
+      h('ul', { role: 'list' }, ...month.meals.map((m) => {
+        const r = mealRecipe(m, recipes);
+        const title = r?.title ?? m.title;
+        return h('li', {}, h('span', { class: 'date', 'aria-hidden': 'true' }, String(Number(m.day.slice(8)))), poster(r),
+          h('div', { class: 'entry' }, r ? h('a', { href: `#/recept/${r.id}` }, title) : h('span', {}, title),
+            h('small', {}, h('span', { 'aria-hidden': 'true' }, m.day >= addDays(today, -1) ? dayLabel(m.day, today) : weekday(m.day)), h('span', { class: 'sr' }, dayLabel(m.day, today)))),
+          h('button', { class: 'btn ghost step', type: 'button', 'aria-label': `Ta bort ${title}, ${dayLabel(m.day, today)}`, onclick: () => remove(m) }, '×'));
+      })))),
+      ...(all.length > diaryMax ? [h('button', { class: 'btn', type: 'button', onclick: () => { diaryMax += DIARY_STEP; draw(); } }, 'Visa fler')] : []),
+      ...(all.length ? [] : [h('p', { class: 'muted' }, 'Inget är loggat än. Tryck på en rätt ovanför för att börja.')]));
 
+    const latest = newest.slice(0, 4);
     const part = recent(all, logPeriod, today);
     const dishes = dishCounts(part, recipes);
     const from = logPeriod ? addDays(today, 1 - logPeriod) : part.reduce((min, m) => (m.day < min ? m.day : min), today);
     const eatenIds = new Set(dishes.map((c) => c.recipe?.id));
     const waiting = recipes.filter((r) => !eatenIds.has(r.id)).sort((a, b) => a.title.localeCompare(b.title, 'sv')).slice(0, 5);
-    stats.replaceChildren(h('h2', {}, 'Det ni äter mest'),
+    stats.replaceChildren(
+      ...(latest.length ? [h('h2', {}, 'Senast ätet'), h('ul', { class: 'latest', role: 'list' }, ...latest.map((m) => {
+        const r = mealRecipe(m, recipes);
+        const body = [poster(r), h('strong', {}, r?.title ?? m.title), h('small', {}, dayLabel(m.day, today).replace(/^\S+ (?=\d)/, ''))];
+        return h('li', {}, r ? h('a', { href: `#/recept/${r.id}` }, ...body) : h('div', {}, ...body));
+      }))] : []),
+      h('h2', {}, 'Det ni äter mest'),
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Period' }, ...PERIODS.map(([n, label]) =>
         h('button', { class: 'btn chip', type: 'button', 'aria-pressed': String(n === logPeriod), onclick: () => { logPeriod = n; draw(); } }, label))),
       ...(part.length ? [
@@ -524,7 +527,15 @@ function logView(): void {
       ].filter((x) => x !== null) : [h('p', { class: 'muted' }, 'Inget är loggat under perioden än.')]));
     drawForm();
   };
-  page(h('h1', {}, 'Matlogg'), form, h('div', { class: 'log-cols' }, days, stats));
+  const body = h('div', { class: 'log-body' }, h('div', { class: 'log-main' }, form, diary), stats);
+  const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Visa' });
+  const showTab = (id: string): void => {
+    logTab = body.dataset.tab = id;
+    for (const t of tabs.children) t.setAttribute('aria-pressed', String((t as HTMLElement).dataset.tab === id));
+  };
+  tabs.append(...[['dagbok', 'Dagbok'], ['statistik', 'Statistik']].map(([id, label]) => h('button', { type: 'button', 'data-tab': id, onclick: () => showTab(id) }, label)));
+  showTab(logTab);
+  page(h('h1', {}, 'Matlogg'), tabs, body);
   draw();
 }
 
@@ -894,7 +905,6 @@ if (!CONFIGURED) {
     recipes = [];
     favorites = new Set();
     meals = [];
-    logWeek = '';
     query = '';
     filter = { favorites: false, quick: false, tags: [] };
     todayFilter = { favorites: false, quick: false, tags: [] };
