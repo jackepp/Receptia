@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addDays, dayLabel, dishCounts, recent, tagCounts, week, weekLabel, type Meal } from './log';
+import { addDays, dayLabel, dishCounts, picks, place, recent, tagCounts, week, weekLabel, type Meal } from './log';
 import { emptyDraft, type Recipe } from './recipe';
 
 const r = (id: string, title: string, ...tags: string[]): Recipe => ({ ...emptyDraft(), id, title, tags, updated_at: '' });
@@ -24,10 +24,20 @@ test('samma rätt räknas ihop, även fri text och omdöpta recept', () => {
   const meals = [m('2026-12-01', 'Lax med citron', 'lax'), m('2026-12-02', 'citronlax'), m('2026-12-03', 'Pizza'), m('2026-12-04', 'pizza '),
     m('2026-12-05', 'Pizza'), m('2026-12-06', 'Pasta', 'p'), m('2026-12-07', 'Borttagen', 'finns-ej')];
   expect(dishCounts(meals, recipes).map((c) => [c.label, c.count])).toEqual([['Pizza', 3], ['Citronlax', 2], ['Borttagen', 1], ['Pasta', 1]]);
+  expect(dishCounts(meals, recipes)[0].days).toEqual(['2026-12-05', '2026-12-04', '2026-12-03']);
   expect(tagCounts(meals, recipes).map((c) => [c.label, c.count])).toEqual([['Vardag', 3], ['Fisk', 2]]);
 });
 test('perioden räknar med idag men inte dagen före', () => {
   const meals = [m('2026-12-30', 'a'), m('2026-12-01', 'b'), m('2026-11-30', 'c')];
   expect(recent(meals, 30, '2026-12-30').map((x) => x.title)).toEqual(['a', 'b']);
   expect(recent(meals, 0, '2026-12-30')).toHaveLength(3);
+});
+test('snabbvalen börjar med dagens val och hoppar över det som redan är loggat', () => {
+  const recipes = [r('a', 'Aa'), r('b', 'Bb'), r('c', 'Cc'), r('d', 'Dd')];
+  const meals = [m('2026-12-30', 'Pizza'), m('2026-12-29', 'Bb', 'b'), m('2026-12-28', 'Bb', 'b'), m('2026-12-27', 'pizza')];
+  expect(picks(meals, recipes, new Set(['d']), recipes[2], '2026-12-30')).toEqual(['Cc', 'Bb', 'Dd', 'Aa']);
+  expect(picks(meals, recipes, new Set(), undefined, '2026-12-29', 2)).toEqual(['Pizza', 'Aa']);
+});
+test('tidslinjen går från första till sista dagen', () => {
+  expect([place('2026-12-01', '2026-12-01', '2026-12-31'), place('2026-12-16', '2026-12-01', '2026-12-31'), place('2026-12-30', '2026-12-30', '2026-12-30')]).toEqual([0, 0.5, 1]);
 });

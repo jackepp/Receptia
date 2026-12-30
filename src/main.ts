@@ -1,7 +1,7 @@
 import '@fontsource-variable/inter';
 import './style.css';
 import './designs.css';
-import { addDays, dayLabel, dishCounts, findRecipe, mealRecipe, recent, tagCounts, week, weekLabel, type Count, type Meal } from './log';
+import { addDays, dayLabel, dishCounts, findRecipe, mealRecipe, picks, place, recent, tagCounts, week, weekLabel, type Count, type Meal } from './log';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
 import {
@@ -404,11 +404,30 @@ let logWeek = ''; // en dag i veckan som visas, tomt = den här veckan
 
 function bars(title: string, counts: Count[]): HTMLElement | null {
   if (!counts.length) return null;
-  const max = counts[0].count;
   return h('section', { class: 'bars' }, h('h3', {}, title), h('ol', { role: 'list' }, ...counts.map((c) => h('li', {},
-    c.recipe ? h('a', { href: `#/recept/${c.recipe.id}` }, c.label) : h('span', {}, c.label),
-    h('strong', {}, String(c.count), h('span', { class: 'sr' }, c.count === 1 ? ' gång' : ' gånger')),
-    h('span', { class: 'bar', 'aria-hidden': 'true', style: `--part: ${c.count / max}` })))));
+    h('span', {}, c.label), h('strong', {}, String(c.count), h('span', { class: 'sr' }, c.count === 1 ? ' gång' : ' gånger')),
+    h('span', { class: 'bar', 'aria-hidden': 'true', style: `--part: ${c.count / counts[0].count}` })))));
+}
+const inText = (d: string, today: string): string => {
+  const label = dayLabel(d, today);
+  return label[0].toLocaleLowerCase('sv') + label.slice(1);
+};
+
+/** Rätterna efter antal, med en prick för varje dag de åts. Tryck på en rätt för alla dagar. */
+function timeline(counts: Count[], from: string, today: string): HTMLElement {
+  const row = (c: Count): HTMLElement => h('li', {}, h('details', {},
+    h('summary', {}, h('span', { class: 'dish' }, c.label), h('strong', {}, `${c.count} ${c.count === 1 ? 'gång' : 'gånger'}`),
+      h('span', { class: 'dots', 'aria-hidden': 'true' }, ...[...new Set(c.days)].reverse().map((d) =>
+        h('i', { style: `--at: ${place(d, from, today)}`, title: dayLabel(d, today) }))),
+      h('small', {}, `Senast ${inText(c.days[0], today)}`)),
+    h('p', {}, c.days.map((d) => inText(d, today)).join(', ')),
+    c.recipe ? h('a', { href: `#/recept/${c.recipe.id}` }, 'Visa receptet') : null));
+  const list = h('ol', { class: 'timeline', role: 'list' }, ...counts.slice(0, 7).map(row));
+  const more = counts.length > 7 && h('button', { class: 'btn ghost', type: 'button', onclick: () => {
+    list.append(...counts.slice(7).map(row));
+    (more as HTMLElement).remove();
+  } }, `Visa alla ${counts.length}`);
+  return h('div', {}, h('div', { class: 'axis', 'aria-hidden': 'true' }, h('span', {}, dayLabel(from, today).replace(/^\S+ (?=\d)/, '')), h('span', {}, 'Idag')), list, more);
 }
 
 function logView(): void {
@@ -418,23 +437,44 @@ function logView(): void {
     return;
   }
   const today = day();
-  const when = h('input', { type: 'date', required: true, max: today, value: today });
-  const what = h('input', { type: 'text', required: true, maxlength: 200, list: 'dishes', autocomplete: 'off', placeholder: 'Välj ett recept eller skriv själv' });
-  const save = h('button', { class: 'btn primary' }, 'Lägg till');
+  const when = h('input', { type: 'date', class: 'when', required: true, max: today, value: today, 'aria-label': 'Dag' });
+  const what = h('input', { type: 'text', required: true, maxlength: 200, list: 'dishes', autocomplete: 'off', placeholder: 'Något annat, t.ex. pizza', 'aria-label': 'Vad åt ni?' });
+  const save = h('button', { class: 'btn primary' }, 'Logga');
   const names = [...new Set([...recipes.map((r) => r.title), ...dishCounts(meals, recipes).map((c) => c.label)])].sort((a, b) => a.localeCompare(b, 'sv'));
+  const whenChips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Dag' });
+  const quick = h('div', { class: 'chips quick', role: 'group', 'aria-label': 'Logga med ett tryck' });
+  const log = (btn: HTMLButtonElement, title: string): void => {
+    if (!when.reportValidity()) return;
+    const on = when.value;
+    void run(btn, 'Loggar…', async () => {
+      const saved = await addMeal({ day: on, title, recipe_id: findRecipe(title, recipes)?.id ?? null }, household);
+      meals = [...meals ?? [], saved];
+      if (btn === save) what.value = '';
+      logWeek = on;
+      if (!form.isConnected) return; // användaren har gått vidare under tiden
+      draw();
+      toast(`${title} är loggad ${inText(on, today)}`);
+    });
+  };
+  const choose = (d: string): void => { when.value = d; drawForm(); };
+  const drawForm = (): void => {
+    const yesterday = addDays(today, -1);
+    const other = ![today, yesterday].includes(when.value);
+    whenChips.replaceChildren(
+      ...[today, yesterday].map((d) => h('button', { class: 'btn chip', type: 'button', 'aria-pressed': String(when.value === d), onclick: () => choose(d) }, dayLabel(d, today))),
+      h('label', { class: other ? 'btn chip other on' : 'btn chip other' }, other && when.value ? dayLabel(when.value, today) : 'Annan dag', when));
+    quick.replaceChildren(...picks(recent(meals ?? [], 90, today), recipes, favorites, when.value === today ? todaysChoice() : undefined, when.value).map((title) => {
+      const btn = h('button', { class: 'btn', type: 'button', 'aria-label': `Logga ${title}`, onclick: () => log(btn, title) }, title);
+      return btn;
+    }));
+  };
+  when.addEventListener('change', () => { if (when.value) drawForm(); });
+  when.addEventListener('click', () => { try { when.showPicker(); } catch { /* äldre webbläsare öppnar den själva */ } });
   const form = h('form', { class: 'importer meal-form', onsubmit: (e: Event) => {
     e.preventDefault();
-    const title = what.value.trim();
-    if (!title) return;
-    void run(save, 'Sparar…', async () => {
-      const saved = await addMeal({ day: when.value, title, recipe_id: findRecipe(title, recipes)?.id ?? null }, household);
-      meals = [...meals ?? [], saved];
-      what.value = '';
-      logWeek = saved.day;
-      draw();
-      toast(`${title} är loggad`);
-    });
-  } }, field('Vad åt ni?', what), field('Dag', when), save, h('datalist', { id: 'dishes' }, ...names.map((n) => h('option', { value: n }))));
+    if (what.value.trim()) log(save, what.value.trim());
+  } }, h('h2', {}, 'Vad åt ni?'), whenChips, quick, h('div', { class: 'inline' }, what, save),
+    h('datalist', { id: 'dishes' }, ...names.map((n) => h('option', { value: n }))));
   const days = h('div', { class: 'log' });
   const stats = h('section', { class: 'stats' });
 
@@ -463,26 +503,26 @@ function logView(): void {
             return h('li', {}, r ? h('a', { href: `#/recept/${r.id}` }, title) : h('span', {}, title),
               h('button', { class: 'btn ghost step', type: 'button', 'aria-label': `Ta bort ${title}, ${label}`, onclick: () => remove(m) }, '×'));
           })) : h('button', { class: 'btn ghost empty', type: 'button', 'aria-label': `Lägg till för ${label}`, onclick: () => {
-            when.value = d;
+            choose(d);
             form.scrollIntoView({ block: 'center' });
-            what.focus();
+            quick.querySelector('button')?.focus({ preventScroll: true });
           } }, '+ Lägg till'));
       }));
 
     const part = recent(all, logPeriod, today);
     const dishes = dishCounts(part, recipes);
-    const tile = (n: number, one: string, many: string): HTMLElement => h('div', { class: 'tile' }, h('strong', {}, String(n)), h('span', {}, n === 1 ? one : many));
+    const from = logPeriod ? addDays(today, 1 - logPeriod) : part.reduce((min, m) => (m.day < min ? m.day : min), today);
     const eatenIds = new Set(dishes.map((c) => c.recipe?.id));
     const waiting = recipes.filter((r) => !eatenIds.has(r.id)).sort((a, b) => a.title.localeCompare(b.title, 'sv')).slice(0, 5);
-    stats.replaceChildren(h('h2', {}, 'Statistik'),
+    stats.replaceChildren(h('h2', {}, 'Det ni äter mest'),
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Period' }, ...PERIODS.map(([n, label]) =>
         h('button', { class: 'btn chip', type: 'button', 'aria-pressed': String(n === logPeriod), onclick: () => { logPeriod = n; draw(); } }, label))),
       ...(part.length ? [
-        h('div', { class: 'tiles' }, tile(new Set(part.map((m) => m.day)).size, 'loggad dag', 'loggade dagar'), tile(dishes.length, 'olika rätt', 'olika rätter')),
-        bars('Det ni äter mest', dishes.slice(0, 5)), bars('Vanligaste taggarna', tagCounts(part, recipes).slice(0, 5)),
+        timeline(dishes, from, today), bars('Vanligaste taggarna', tagCounts(part, recipes).slice(0, 5)),
         waiting.length ? h('section', {}, h('h3', {}, logPeriod ? 'Inte ätit på ett tag' : 'Aldrig loggade'),
           h('div', { class: 'chips' }, ...waiting.map((r) => h('a', { class: 'btn chip', href: `#/recept/${r.id}` }, r.title)))) : null,
       ].filter((x) => x !== null) : [h('p', { class: 'muted' }, 'Inget är loggat under perioden än.')]));
+    drawForm();
   };
   page(h('h1', {}, 'Matlogg'), form, h('div', { class: 'log-cols' }, days, stats));
   draw();
@@ -827,7 +867,7 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
 
 // Hämta den andres ändringar när appen öppnas igen, men stör aldrig någon som skriver
 document.addEventListener('visibilitychange', () => {
-  const editing = (): boolean => /^#\/(nytt|redigera|installningar)/.test(location.hash) || !!app.querySelector<HTMLInputElement>('.meal-form input')?.value;
+  const editing = (): boolean => /^#\/(nytt|redigera|installningar)/.test(location.hash) || !!app.querySelector<HTMLInputElement>('.meal-form input[type=text]')?.value;
   if (document.hidden || LOCAL_MODE || !household || editing()) return;
   void Promise.all([loadRecipes(), loadFavorites(), tryMeals()]).then(([all, favs, log]) => {
     if (!household || editing()) return;

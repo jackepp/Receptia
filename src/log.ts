@@ -3,7 +3,8 @@ import { day } from './today';
 
 /** En rad i matloggen. `day` är t.ex. 2026-12-30. Utan `recipe_id` är det fri text. */
 export interface Meal { id: string; day: string; title: string; recipe_id: string | null }
-export interface Count { label: string; count: number; recipe?: Recipe }
+/** `days`: dagarna det åts, senaste först. */
+export interface Count { label: string; count: number; days: string[]; recipe?: Recipe }
 
 const lower = (s: string): string => s.trim().toLocaleLowerCase('sv');
 const date = (d: string): Date => {
@@ -44,22 +45,41 @@ export const mealRecipe = (m: Meal, recipes: Recipe[]): Recipe | undefined => re
 export const recent = (meals: Meal[], days: number, today: string): Meal[] =>
   days ? meals.filter((m) => m.day <= today && m.day > addDays(today, -days)) : meals;
 
-const ranked = (all: Map<string, Count>): Count[] => [...all.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'sv'));
-function add(all: Map<string, Count>, key: string, label: string, recipe?: Recipe): void {
-  const c = all.get(key);
-  if (c) c.count++;
-  else all.set(key, { label, count: 1, recipe });
+const ranked = (all: Map<string, Count>): Count[] => {
+  for (const c of all.values()) c.days.sort().reverse();
+  return [...all.values()].sort((a, b) => b.count - a.count || b.days[0].localeCompare(a.days[0]) || a.label.localeCompare(b.label, 'sv'));
+};
+function add(all: Map<string, Count>, key: string, label: string, on: string, recipe?: Recipe): void {
+  const c = all.get(key) ?? { label, count: 0, days: [], recipe };
+  c.count++;
+  c.days.push(on);
+  all.set(key, c);
 }
 export function dishCounts(meals: Meal[], recipes: Recipe[]): Count[] {
   const all = new Map<string, Count>();
   for (const m of meals) {
     const r = mealRecipe(m, recipes) ?? findRecipe(m.title, recipes);
-    add(all, r?.id ?? lower(m.title), r?.title ?? m.title, r);
+    add(all, r?.id ?? lower(m.title), r?.title ?? m.title, m.day, r);
   }
   return ranked(all);
 }
 export function tagCounts(meals: Meal[], recipes: Recipe[]): Count[] {
   const all = new Map<string, Count>();
-  for (const m of meals) for (const t of (mealRecipe(m, recipes) ?? findRecipe(m.title, recipes))?.tags ?? []) add(all, lower(t), t);
+  for (const m of meals) for (const t of (mealRecipe(m, recipes) ?? findRecipe(m.title, recipes))?.tags ?? []) add(all, lower(t), t, m.day);
   return ranked(all);
+}
+
+/** Rätter att logga med ett tryck: dagens val, sedan det som äts oftast, favoriter och övriga recept. */
+export function picks(meals: Meal[], recipes: Recipe[], favorites: Set<string>, chosen: Recipe | undefined, on: string, max = 6): string[] {
+  const usual = dishCounts(meals, recipes).map((c) => c.label);
+  const fav = recipes.filter((r) => favorites.has(r.id)).map((r) => r.title);
+  const all = new Map<string, string>();
+  for (const t of [...(chosen ? [chosen.title] : []), ...usual, ...fav, ...recipes.map((r) => r.title)]) if (!all.has(lower(t))) all.set(lower(t), t);
+  for (const c of dishCounts(meals.filter((m) => m.day === on), recipes)) all.delete(lower(c.label));
+  return [...all.values()].slice(0, max);
+}
+/** Var på tidslinjen en dag ligger, 0 = första dagen och 1 = sista. */
+export function place(d: string, from: string, to: string): number {
+  const span = date(to).getTime() - date(from).getTime();
+  return span > 0 ? (date(d).getTime() - date(from).getTime()) / span : 1;
 }
