@@ -7,7 +7,7 @@ export const LOCAL_MODE = import.meta.env.DEV && import.meta.env.MODE !== 'db';
 export const CONFIGURED = LOCAL_MODE || !!(SUPABASE_URL && SUPABASE_KEY);
 
 export const sb = createClient(SUPABASE_URL || 'https://ej-konfigurerad.invalid', SUPABASE_KEY || 'saknas');
-const LOCAL_KEY = 'receptboken-local';
+const LOCAL_KEY = 'receptia-local';
 const BUCKET = 'recipe-images';
 
 export interface Household { id: string; name: string; invite_code: string }

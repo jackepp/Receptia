@@ -1,6 +1,6 @@
 {
-  "name": "Receptboken",
-  "short_name": "Receptboken",
+  "name": "Receptia",
+  "short_name": "Receptia",
   "lang": "sv",
   "start_url": "./",
   "display": "standalone",

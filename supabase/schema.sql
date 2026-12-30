@@ -1,4 +1,4 @@
--- Receptboken: tabeller, bildlagring och säkerhetsregler
+-- Receptia: tabeller, bildlagring och säkerhetsregler
 -- Supabase → SQL Editor → New query → klistra in allt → Run. Säkert att köra igen.
 
 create table if not exists public.households (

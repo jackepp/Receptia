@@ -1,4 +1,4 @@
-# Receptboken – installation
+# Receptia – installation
 
 Webbapp byggd med Vite + TypeScript. Recept och bilder sparas i Supabase bakom inloggning och delas inom ett hushåll.
 

@@ -63,14 +63,14 @@ const go = (hash: string): void => {
 function page(...children: Child[]): void {
   app.replaceChildren(
     h('header', {},
-      h('a', { class: 'brand', href: '#/' }, 'Receptboken'),
+      h('a', { class: 'brand', href: '#/' }, 'Receptia'),
       h('nav', {},
         !LOCAL_MODE && h('a', { class: 'btn ghost', href: '#/hushall' }, 'Hushåll'),
         h('a', { class: 'btn primary', href: '#/nytt' }, 'Nytt recept'))),
     h('main', {}, LOCAL_MODE && h('p', { class: 'notice' }, 'Testläge: recepten sparas bara i den här webbläsaren.'), ...children));
 }
 function center(...children: Child[]): void {
-  app.replaceChildren(h('main', { class: 'center' }, h('h1', {}, 'Receptboken'), ...children));
+  app.replaceChildren(h('main', { class: 'center' }, h('h1', {}, 'Receptia'), ...children));
 }
 function field(label: string, input: HTMLElement, hint?: string): HTMLElement {
   return h('label', { class: 'field' }, h('span', {}, label), hint ? h('small', {}, hint) : null, input);
