@@ -25,6 +25,9 @@ export const THEMES: Record<string, Theme> = {
   sallad: { name: 'Sallad',
     light: p('#f1ecde', '#faf7ee', '#1d433b', '#50645b', '#d3ccb8', '#d5ee9f', '#1d433b', '#e8e2d0'),
     dark: p('#12241f', '#1b322b', '#eef2e2', '#a9bbae', '#355148', '#d5ee9f', '#12302a', '#274239') },
+  mynta: { name: 'Mynta',
+    light: p('#ffffff', '#f9f9f9', '#213547', '#5a6169', '#e4e4e4', '#42b883', '#1b2b3a', '#f1f1f1'),
+    dark: p('#1a1a1a', '#242424', '#e3e3e3', '#a8a8a8', '#383838', '#42b883', '#1b2b3a', '#2f2f2f') },
   lakrits: { name: 'Lakrits',
     light: p('#f5f5f5', '#ffffff', '#1b1b1b', '#5f5f5f', '#d9d9d9', '#222222', '#ffffff', '#e8e8e8'),
     dark: p('#0e0e0e', '#1b1b1b', '#f2f2f2', '#a6a6a6', '#363636', '#f2f2f2', '#111111', '#292929') },
@@ -55,6 +58,7 @@ export function applyTheme(next: ThemeChoice): void {
   const dark = isDark(next.mode);
   const c = THEMES[next.theme][dark ? 'dark' : 'light'];
   document.documentElement.classList.toggle('no-images', !next.images);
+  document.documentElement.dataset.theme = next.theme; // Mynta har även egen layout i style.css
   const root = document.documentElement.style;
   root.colorScheme = dark ? 'dark' : 'light';
   for (const [k, v] of Object.entries(c)) root.setProperty(k === 'onAccent' ? '--on-accent' : `--${k}`, v);

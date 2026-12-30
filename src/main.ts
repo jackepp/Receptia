@@ -1,4 +1,5 @@
 import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource-variable/inter';
 import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings, splitAmount } from './scale';
@@ -203,6 +204,8 @@ function listView(): void {
     }
   };
   page(
+    h('div', { class: 'welcome' }, h('h1', {}, 'Vad är du ', h('span', {}, 'sugen på?')),
+      h('div', { class: 'welcome-links' }, h('a', { class: 'btn primary', href: '#/idag' }, 'Föreslå en rätt'), h('a', { class: 'btn', href: '#/nytt' }, 'Nytt recept'))),
     h('input', { type: 'search', class: 'search', placeholder: 'Sök på namn eller ingrediens', 'aria-label': 'Sök recept', value: query,
       oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; draw(); } }),
     filterBar(filter, draw), grid);
@@ -263,7 +266,7 @@ function todayView(): void {
   const chosen = todaysChoice();
   if (chosen) {
     const title = h('h2', { tabindex: '-1' }, chosen.title);
-    page(h('h1', {}, 'Idag blir det'), h('section', { class: 'today' },
+    page(h('h1', { class: 'big' }, 'Idag ', h('span', {}, 'blir det')), h('section', { class: 'today' },
       h('div', { class: 'proposal' }, chosen.image ? picture(chosen.image, 'thumb') : null, title),
       h('div', { class: 'answers' },
         h('button', { class: 'btn', type: 'button', onclick: () => {
@@ -318,7 +321,7 @@ function todayView(): void {
     behind?.setAttribute('aria-hidden', 'true');
     deck.replaceChildren(...(behind ? [behind, card] : [card]));
   };
-  page(h('h1', {}, 'Vad ska vi äta idag?'),
+  page(h('h1', { class: 'big' }, 'Vad ska vi ', h('span', {}, 'äta idag?')),
     h('p', { class: 'muted' }, 'Svep åt höger för ja och åt vänster för nej.'),
     filterBar(todayFilter, draw), h('section', { class: 'today' }, deck, buttons, undo));
   draw();
