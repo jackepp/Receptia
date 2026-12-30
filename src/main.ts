@@ -2,9 +2,10 @@ import './style.css';
 import { emptyDraft, lines, safeUrl, search, type Draft, type Recipe } from './recipe';
 import { baseServings, scaleIngredient, scaleServings } from './scale';
 import {
-  CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadRecipes,
-  loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, shrink, type Household,
+  CONFIGURED, createHousehold, deleteRecipe, getHousehold, imageUrl, importFromUrl, joinHousehold, loadFavorites, loadRecipes,
+  loadThemeChoice, LOCAL_MODE, saveRecipe, saveThemeChoice, sb, setFavorite, shrink, type Household,
 } from './store';
+import { applyFilter, minutes, parseTags, SUGGESTED_TAGS, usedTags, type Filter } from './tags';
 import { applyTheme, currentChoice, initTheme, isDark, MODES, THEMES, type Mode, type ThemeChoice } from './theme';
 
 type Child = Node | string | null | false;
@@ -28,7 +29,9 @@ const toastEl = document.getElementById('toast')!;
 let recipes: Recipe[] = [];
 let household: Household | null = null;
 let userId: string | null = null;
+let favorites = new Set<string>();
 let query = '';
+let filter: Filter = { favorites: false, quick: false, tags: [] };
 let imported: Draft | null = null;
 let dirty = false;
 let currentHash = location.hash;
@@ -93,24 +96,87 @@ function picture(image: string, cls: string): HTMLElement {
 
 // ---------- Vyer ----------
 
+function favoriteButton(r: Recipe, cls: string, onchange?: () => void): HTMLElement {
+  const btn = h('button', { type: 'button', class: `btn fav ${cls}`, onclick: async () => {
+    const on = !favorites.has(r.id);
+    const set = (value: boolean): void => {
+      if (value) favorites.add(r.id);
+      else favorites.delete(r.id);
+      draw();
+    };
+    set(on);
+    btn.disabled = true;
+    try {
+      await setFavorite(r.id, on);
+      onchange?.();
+    } catch (e) {
+      console.error(e);
+      set(!on);
+      toast('Favoriten kunde inte sparas. Försök igen.');
+    } finally {
+      btn.disabled = false;
+    }
+  } });
+  const draw = (): void => {
+    const on = favorites.has(r.id);
+    btn.textContent = on ? '♥\uFE0E' : '♡\uFE0E';
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', `Favorit: ${r.title}`);
+  };
+  draw();
+  return btn;
+}
+
 function listView(): void {
   const grid = h('div', { class: 'grid' });
+  const filters = h('div', { class: 'chips filters', role: 'group', 'aria-label': 'Filtrera recept' });
+  const drawFilters = (): void => {
+    const tags = usedTags(recipes);
+    filter.tags = filter.tags.filter((t) => tags.includes(t)); // taggen kan ha försvunnit
+    const chip = (label: string, on: boolean, toggle: () => void): HTMLElement =>
+      h('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(on), onclick: () => {
+        const i = [...filters.children].findIndex((c) => c.contains(document.activeElement));
+        toggle();
+        drawFilters();
+        draw();
+        (filters.children[Math.min(i, filters.children.length - 1)] as HTMLElement | undefined)?.focus();
+      } }, label);
+    const chips: HTMLElement[] = [];
+    if (recipes.length) chips.push(chip('♥\uFE0E Favoriter', filter.favorites, () => { filter.favorites = !filter.favorites; }));
+    if (filter.quick || recipes.some((r) => (minutes(r.time) ?? Infinity) <= 30)) {
+      chips.push(chip('Högst 30 min', filter.quick, () => { filter.quick = !filter.quick; }));
+    }
+    for (const t of tags) {
+      const on = filter.tags.includes(t);
+      chips.push(chip(t, on, () => { filter.tags = on ? filter.tags.filter((x) => x !== t) : [...filter.tags, t]; }));
+    }
+    if (filter.favorites || filter.quick || filter.tags.length) {
+      const clear = chip('Rensa filter', false, () => { filter = { favorites: false, quick: false, tags: [] }; });
+      clear.removeAttribute('aria-pressed');
+      clear.classList.add('ghost');
+      chips.push(clear);
+    }
+    filters.replaceChildren(...chips);
+  };
   const draw = (): void => {
-    const hits = search(recipes, query);
-    grid.replaceChildren(...hits.map((r) => h('a', { class: 'card', href: `#/recept/${r.id}` },
+    const hits = search(applyFilter(recipes, filter, favorites), query);
+    grid.replaceChildren(...hits.map((r) => h('div', { class: 'card-wrap' }, h('a', { class: 'card', href: `#/recept/${r.id}` },
       picture(r.image, 'thumb'),
       h('div', { class: 'card-text' }, h('h2', {}, r.title),
-        h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · '))))));
+        h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
+        r.tags.length ? h('p', { class: 'card-tags' }, r.tags.join(', ')) : null)),
+      favoriteButton(r, 'on-card', () => { if (filter.favorites) draw(); }))));
     if (!hits.length) {
       grid.append(h('p', { class: 'empty' }, recipes.length
-        ? 'Inga recept matchar sökningen.'
+        ? 'Inga recept matchar din sökning och dina filter.'
         : 'Inga recept än. Lägg till det första med knappen Nytt recept.'));
     }
   };
   page(
     h('input', { type: 'search', class: 'search', placeholder: 'Sök på namn eller ingrediens', 'aria-label': 'Sök recept', value: query,
       oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; draw(); } }),
-    grid);
+    filters, grid);
+  drawFilters();
   draw();
 }
 
@@ -179,8 +245,12 @@ function recipeView(r: Recipe): void {
   } }, 'Ta bort');
   page(h('article', {},
     r.image ? picture(r.image, 'hero') : null,
-    h('h1', {}, r.title),
+    h('div', { class: 'title-row' }, h('h1', {}, r.title), favoriteButton(r, '')),
     h('p', { class: 'muted' }, [r.time, r.servings].filter(Boolean).join(' · ')),
+    r.tags.length ? h('div', { class: 'chips' }, ...r.tags.map((t) => h('a', { class: 'btn chip', href: '#/', onclick: () => {
+      query = '';
+      filter = { favorites: false, quick: false, tags: usedTags(recipes).filter((u) => u.toLocaleLowerCase('sv') === t.toLocaleLowerCase('sv')) };
+    } }, t))) : null,
     r.description ? h('p', {}, r.description) : null,
     h('div', { class: 'cols' },
       h('section', {}, h('h2', {}, 'Ingredienser'), r.ingredients.length ? picker : null, ingredients),
@@ -205,6 +275,22 @@ function editView(old: Recipe | null): void {
   const ingredients = area(start.ingredients.join('\n'), 9);
   const steps = area(start.steps.join('\n'), 9);
   const notes = area(start.notes, 3);
+  const known = usedTags(recipes);
+  const tags = text(start.tags.join(', '), { placeholder: 'Vardag, Fisk', autocomplete: 'off', oninput: () => drawTags() });
+  const tagChips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Välj bland taggar' });
+  const tagOptions = parseTags([...known, ...SUGGESTED_TAGS].join(','), known);
+  const drawTags = (): void => {
+    const now = parseTags(tags.value, known);
+    tagButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(now.includes(tagOptions[i]))));
+  };
+  const tagButtons = tagOptions.map((t) => h('button', { type: 'button', class: 'btn chip', onclick: () => {
+    const now = parseTags(tags.value, known);
+    tags.value = (now.includes(t) ? now.filter((x) => x !== t) : [...now, t]).join(', ');
+    dirty = true;
+    drawTags();
+  } }, t));
+  tagChips.append(...tagButtons);
+  drawTags();
   const source = text(start.source_url, { type: 'url', placeholder: 'https://' });
 
   const preview = h('div', { class: 'preview' });
@@ -238,7 +324,7 @@ function editView(old: Recipe | null): void {
       const saved = await saveRecipe({
         title: title.value.trim(), description: description.value.trim(), servings: servings.value.trim(), time: time.value.trim(),
         ingredients: lines(ingredients.value), steps: lines(steps.value), notes: notes.value.trim(),
-        source_url: safeUrl(source.value.trim()), image,
+        source_url: safeUrl(source.value.trim()), image, tags: parseTags(tags.value, known),
       }, old, photo, household);
       recipes = [...recipes.filter((r) => r.id !== saved.id), saved];
       dirty = false;
@@ -249,6 +335,7 @@ function editView(old: Recipe | null): void {
   } },
     field('Namn', title),
     h('div', { class: 'row' }, field('Portioner', servings), field('Tid', time)),
+    h('div', { class: 'field' }, field('Taggar', tags, 'Skriv egna med kommatecken emellan, eller välj nedan. Hela hushållet ser dem.'), tagChips),
     field('Ingredienser', ingredients, 'En per rad. Avsluta en rad med kolon för att göra en mellanrubrik.'),
     field('Gör så här', steps, 'Ett steg per rad.'),
     field('Beskrivning', description),
@@ -378,10 +465,11 @@ async function refresh(): Promise<void> {
   const user = userId;
   try {
     const hh = LOCAL_MODE ? null : await getHousehold();
-    const all = LOCAL_MODE || hh ? await loadRecipes() : [];
+    const [all, favs] = LOCAL_MODE || hh ? await Promise.all([loadRecipes(), loadFavorites()]) : [[], new Set<string>()];
     if (user !== userId) return; // utloggad eller bytt konto under hämtningen
     household = hh;
     recipes = all;
+    favorites = favs;
     if (LOCAL_MODE || hh) render();
     else onboardingView();
   } catch (e) {
@@ -408,10 +496,12 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
 document.addEventListener('visibilitychange', () => {
   const editing = /^#\/(nytt|redigera|installningar)/.test(location.hash);
   if (document.hidden || LOCAL_MODE || !household || editing) return;
-  void loadRecipes().then((all) => {
+  void Promise.all([loadRecipes(), loadFavorites()]).then(([all, favs]) => {
     if (!household || /^#\/(nytt|redigera|installningar)/.test(location.hash)) return;
-    if (JSON.stringify(all) === JSON.stringify(recipes)) return;
+    const same = (a: Set<string>, b: Set<string>): boolean => a.size === b.size && [...a].every((x) => b.has(x));
+    if (JSON.stringify(all) === JSON.stringify(recipes) && same(favs, favorites)) return;
     recipes = all;
+    favorites = favs;
     render();
   }).catch((e) => console.warn('Kunde inte uppdatera', e));
 });
@@ -428,6 +518,9 @@ if (!CONFIGURED) {
     if (next === userId && (next || app.querySelector('form'))) return;
     userId = next;
     recipes = [];
+    favorites = new Set();
+    query = '';
+    filter = { favorites: false, quick: false, tags: [] };
     household = null;
     dirty = false;
     // setTimeout: Supabase-anrop direkt i den här callbacken kan låsa sig

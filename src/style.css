@@ -60,6 +60,12 @@ article ul, article ol { padding-left: 1.4em; margin: 8px 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 8px 12px; font-size: .9rem; }
 .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.filters { margin-top: 12px; }
+.card-wrap { position: relative; display: grid; }
+.card-tags { margin: 4px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+.fav { width: 44px; padding: 0; flex: none; font-size: 1.5rem; line-height: 1; }
+.fav.on-card { position: absolute; top: 8px; right: 8px; border-radius: 50%; }
+.title-row { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .setting { margin: 24px 0 32px; max-width: 720px; }
 fieldset { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; font-weight: 600; }

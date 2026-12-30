@@ -9,12 +9,13 @@ export interface Recipe {
   notes: string;
   source_url: string;
   image: string;
+  tags: string[];
   updated_at: string;
 }
 export type Draft = Omit<Recipe, 'id' | 'updated_at'>;
 
 export const emptyDraft = (): Draft => ({
-  title: '', description: '', servings: '', time: '', ingredients: [], steps: [], notes: '', source_url: '', image: '',
+  title: '', description: '', servings: '', time: '', ingredients: [], steps: [], notes: '', source_url: '', image: '', tags: [],
 });
 
 export const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -29,12 +30,12 @@ export function safeUrl(value: string): string {
   }
 }
 
-/** Alla sökord måste finnas någonstans i titel, beskrivning, ingredienser eller anteckningar. */
+/** Alla sökord måste finnas någonstans i titel, beskrivning, taggar, ingredienser eller anteckningar. */
 export function search(recipes: Recipe[], query: string): Recipe[] {
   const words = query.toLocaleLowerCase('sv').split(/\s+/).filter(Boolean);
   return recipes
     .filter((r) => {
-      const text = [r.title, r.description, r.notes, ...r.ingredients].join('\n').toLocaleLowerCase('sv');
+      const text = [r.title, r.description, r.notes, ...r.tags, ...r.ingredients].join('\n').toLocaleLowerCase('sv');
       return words.every((w) => text.includes(w));
     })
     .sort((a, b) => a.title.localeCompare(b.title, 'sv'));
@@ -130,6 +131,7 @@ export function parseBlocks(blocks: string[], url: string): Draft | null {
       notes: '',
       source_url: safeUrl(url),
       image: image(r.image),
+      tags: [],
     };
   }
   return null;

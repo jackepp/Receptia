@@ -39,15 +39,38 @@ export async function saveThemeChoice(appearance: ThemeChoice): Promise<void> {
   if (error) throw error;
 }
 
-const readLocal = (): Recipe[] => JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');
+const readLocal = (): Recipe[] =>
+  (JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]') as Recipe[]).map((r) => ({ ...r, tags: r.tags ?? [] }));
 const writeLocal = (r: Recipe[]): void => localStorage.setItem(LOCAL_KEY, JSON.stringify(r));
 
 export async function loadRecipes(): Promise<Recipe[]> {
   if (LOCAL_MODE) return readLocal();
   const { data, error } = await sb.from('recipes')
-    .select('id, title, description, servings, time, ingredients, steps, notes, source_url, image, updated_at');
+    .select('id, title, description, servings, time, ingredients, steps, notes, source_url, image, tags, updated_at');
   if (error) throw error;
   return data;
+}
+
+// Favoriter är personliga: databasen lämnar bara ut den inloggades egna
+const LOCAL_FAVORITES = 'receptia-favorites';
+export async function loadFavorites(): Promise<Set<string>> {
+  if (LOCAL_MODE) return new Set(JSON.parse(localStorage.getItem(LOCAL_FAVORITES) ?? '[]'));
+  const { data, error } = await sb.from('recipe_favorites').select('recipe_id');
+  if (error) throw error;
+  return new Set(data.map((f) => f.recipe_id as string));
+}
+export async function setFavorite(id: string, on: boolean): Promise<void> {
+  if (LOCAL_MODE) {
+    const all = await loadFavorites();
+    if (on) all.add(id);
+    else all.delete(id);
+    localStorage.setItem(LOCAL_FAVORITES, JSON.stringify([...all]));
+    return;
+  }
+  const { error } = on
+    ? await sb.from('recipe_favorites').insert({ recipe_id: id })
+    : await sb.from('recipe_favorites').delete().eq('recipe_id', id);
+  if (error && error.code !== '23505') throw error; // redan favorit, t.ex. från en annan enhet
 }
 
 const isStored = (image: string): boolean => !!image && !/^(https?|data):/.test(image);

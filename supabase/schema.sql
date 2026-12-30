@@ -96,3 +96,23 @@ drop policy if exists "household recipe images" on storage.objects;
 create policy "household recipe images" on storage.objects for all to authenticated
   using (bucket_id = 'recipe-images' and (storage.foldername(name))[1] = (select public.my_household())::text)
   with check (bucket_id = 'recipe-images' and (storage.foldername(name))[1] = (select public.my_household())::text);
+
+-- Taggar (gemensamma för hushållet) och favoriter (personliga)
+alter table public.recipes add column if not exists tags text[] not null default '{}';
+
+create table if not exists public.recipe_favorites (
+  user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  recipe_id uuid not null references public.recipes(id) on delete cascade,
+  primary key (user_id, recipe_id)
+);
+create index if not exists recipe_favorites_recipe on public.recipe_favorites (recipe_id);
+alter table public.recipe_favorites enable row level security;
+
+-- Underfrågan lyder under reglerna för recipes, så bara hushållets egna recept går att markera
+drop policy if exists "own favorites" on public.recipe_favorites;
+create policy "own favorites" on public.recipe_favorites for all to authenticated
+  using (user_id = (select auth.uid()) and exists (select 1 from public.recipes r where r.id = recipe_id))
+  with check (user_id = (select auth.uid()) and exists (select 1 from public.recipes r where r.id = recipe_id));
+
+revoke all on public.recipe_favorites from anon, authenticated;
+grant select, insert, delete on public.recipe_favorites to authenticated;
